@@ -1,0 +1,17 @@
+[testcase_config]
+isa_base = "Rv32"
+extension_insts_count = 50 
+mem_size = 32
+temp_register_range = [2, 4]
+
+[testcase_config.test_register_config]
+integer_register_range = [16, 25]
+floating_point_register_range = [16, 25]
+vector_register_range = [16, 25]
+
+# Optional: cap the number of minimisation iterations
+max_iterations = 50
+history_min_test_threshold = 10
+
+# Optional: pick a subset of implementations; omit this to run all supported cores
+# riscv_impls = ["Spike", "Rocket", "PicoRV32"]

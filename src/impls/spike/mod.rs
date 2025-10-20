@@ -1,0 +1,29 @@
+use std::path::Path;
+
+use crate::{
+    error::ImplExecutionError, execution_output::ExecutionOutput, isa_base::ISABase,
+    riscv_impls::RiscVImpl,
+};
+
+mod config;
+mod execute;
+pub mod march;
+
+pub(crate) use config::{
+    build_asm_content, extensions, linker_script_content, supported_isa_bases, user_mem_range,
+};
+
+pub use execute::{
+    ExceptionEvent, ExecutorConfig, MemoryWrite, RegisterWrite, SpikeExecutor, SpikeRunResult,
+    SpikeTrace,
+};
+
+pub fn execute<P: AsRef<Path>>(
+    run_root: P,
+    isa_base: ISABase,
+    user_insts: &[String],
+) -> Result<ExecutionOutput, ImplExecutionError> {
+    let config = ExecutorConfig::new(run_root.as_ref().to_path_buf(), isa_base, RiscVImpl::Spike);
+    let executor = SpikeExecutor::new(config);
+    executor.execute(run_root, user_insts).map_err(Into::into)
+}

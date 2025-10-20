@@ -1,0 +1,37 @@
+li x16, 0x36355ae3
+li x17, 0x3630562b
+li x18, 0xb7708d98
+li x19, 0xdd2250d9
+li x20, 0x5adaae1d
+li x21, 0x9591a2d7
+li x22, 0x25353d4e
+li x23, 0xeae4a33b
+li x24, 0xaf8ed6be
+li x25, 0x9398995f
+li x11, 0x1ffdc
+li x12, 0xd063ecc1
+sw x12, 0(x11)
+li x12, 0xa94c4b20
+sw x12, 4(x11)
+li x12, 0x6361b19
+sw x12, 8(x11)
+li x12, 0xb41e375c
+sw x12, 12(x11)
+li x12, 0x12eeb7d7
+sw x12, 16(x11)
+li x12, 0x5bbc7acb
+sw x12, 20(x11)
+li x12, 0xed652cd
+sw x12, 24(x11)
+li x12, 0xfd80b592
+sw x12, 28(x11)
+li x10, 0
+li x11, 0
+li x12, 0
+li x13, 0
+li x14, 0
+li x15, 0
+li x11, 131038
+lw x25, 0(x11)
+addi x19, x25, 0
+divu x24, x18, x25
