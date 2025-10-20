@@ -1,0 +1,213 @@
+
+/mnt/disk1/shared/git/riscv_fuzz_test_crates/riscv_fuzz_test/temp/verify_picorv32/PicoRV32/program.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+
+// ============================================
+// Reset Vector (0x00)
+// ============================================
+_start:
+    j start_code
+   0:	a09d                	c.j	66 <start_code>
+   2:	0001                	c.addi	x0,0
+   4:	00000013          	addi	x0,x0,0
+   8:	00000013          	addi	x0,x0,0
+   c:	00000013          	addi	x0,x0,0
+
+00000010 <irq_vec>:
+  10:	0202a10b          	.word	0x0202a10b
+  14:	0203218b          	.word	0x0203218b
+  18:	0000428b          	.word	0x0000428b
+    
+    // Get exception info from Q registers
+    picorv32_getq_insn(t0, q0)      // t0 = return_addr | compressed_flag
+    
+    // Calculate faulting instruction PC
+    andi t1, t0, 1                   // Extract compressed flag
+  1c:	0012f313          	andi	x6,x5,1
+    bnez t1, 1f
+  20:	00031463          	bne	x6,x0,28 <irq_vec+0x18>
+    addi t0, t0, -4                  // Standard instruction: PC - 4
+  24:	12f1                	c.addi	x5,-4
+    j 2f
+  26:	a011                	c.j	2a <irq_vec+0x1a>
+1:  addi t0, t0, -3                  // Compressed instruction: PC - 3
+  28:	12f5                	c.addi	x5,-3
+2:
+    // Read faulting instruction to determine its length
+    lhu t1, 0(t0)                    // Load first 16 bits
+  2a:	0002d303          	lhu	x6,0(x5)
+    andi t1, t1, 0x3                 // Check bits [1:0]
+  2e:	00337313          	andi	x6,x6,3
+    li t2, 0x3
+  32:	438d                	c.li	x7,3
+    bne t1, t2, 3f
+  34:	00731463          	bne	x6,x7,3c <irq_vec+0x2c>
+    // Faulting instruction is 32-bit: skip 4 bytes
+    addi t0, t0, 4
+  38:	0291                	c.addi	x5,4
+    j 4f
+  3a:	a011                	c.j	3e <irq_vec+0x2e>
+3:  // Faulting instruction is 16-bit: skip 2 bytes
+    addi t0, t0, 2
+  3c:	0289                	c.addi	x5,2
+4:
+    // Check if next instruction is compressed
+    lhu t1, 0(t0)
+  3e:	0002d303          	lhu	x6,0(x5)
+    andi t1, t1, 0x3
+  42:	00337313          	andi	x6,x6,3
+    li t2, 0x3
+  46:	438d                	c.li	x7,3
+    bne t1, t2, 5f
+  48:	00731563          	bne	x6,x7,52 <irq_vec+0x42>
+    ori t0, t0, 0                    // Next is standard: flag = 0
+  4c:	0002e293          	ori	x5,x5,0
+    j 6f
+  50:	a019                	c.j	56 <irq_vec+0x46>
+5:  ori t0, t0, 1                    // Next is compressed: flag = 1
+  52:	0012e293          	ori	x5,x5,1
+  56:	0202a00b          	.word	0x0202a00b
+  5a:	0001428b          	.word	0x0001428b
+  5e:	0001c30b          	.word	0x0001c30b
+  62:	0400000b          	.word	0x0400000b
+
+00000066 <start_code>:
+  66:	0600600b          	.word	0x0600600b
+// System Initialization (uses t registers only)
+// ============================================
+start_code:
+    // Enable exception handling
+    picorv32_maskirq_insn(zero, zero)
+    j user_code
+  6a:	a009                	c.j	6c <user_code>
+
+0000006c <user_code>:
+
+// ============================================
+// User Code Area (uses s registers only)
+// ============================================
+user_code:
+li x16, 0x36355ae3
+  6c:	36356837          	lui	x16,0x36356
+  70:	ae380813          	addi	x16,x16,-1309 # 36355ae3 <exit+0x363559b1>
+li x17, 0x3630562b
+  74:	363058b7          	lui	x17,0x36305
+  78:	62b88893          	addi	x17,x17,1579 # 3630562b <exit+0x363054f9>
+li x18, 0xb7708d98
+  7c:	b7709937          	lui	x18,0xb7709
+  80:	d9890913          	addi	x18,x18,-616 # b7708d98 <exit+0xb7708c66>
+li x19, 0xdd2250d9
+  84:	dd2259b7          	lui	x19,0xdd225
+  88:	0d998993          	addi	x19,x19,217 # dd2250d9 <exit+0xdd224fa7>
+li x20, 0x5adaae1d
+  8c:	5adaba37          	lui	x20,0x5adab
+  90:	e1da0a13          	addi	x20,x20,-483 # 5adaae1d <exit+0x5adaaceb>
+li x21, 0x9591a2d7
+  94:	9591aab7          	lui	x21,0x9591a
+  98:	2d7a8a93          	addi	x21,x21,727 # 9591a2d7 <exit+0x9591a1a5>
+li x22, 0x25353d4e
+  9c:	25354b37          	lui	x22,0x25354
+  a0:	d4eb0b13          	addi	x22,x22,-690 # 25353d4e <exit+0x25353c1c>
+li x23, 0xeae4a33b
+  a4:	eae4abb7          	lui	x23,0xeae4a
+  a8:	33bb8b93          	addi	x23,x23,827 # eae4a33b <exit+0xeae4a209>
+li x24, 0xaf8ed6be
+  ac:	af8edc37          	lui	x24,0xaf8ed
+  b0:	6bec0c13          	addi	x24,x24,1726 # af8ed6be <exit+0xaf8ed58c>
+li x25, 0x9398995f
+  b4:	9398acb7          	lui	x25,0x9398a
+  b8:	95fc8c93          	addi	x25,x25,-1697 # 9398995f <exit+0x9398982d>
+li x11, 0x1ffdc
+  bc:	000205b7          	lui	x11,0x20
+  c0:	fdc58593          	addi	x11,x11,-36 # 1ffdc <exit+0x1feaa>
+li x12, 0xd063ecc1
+  c4:	d063f637          	lui	x12,0xd063f
+  c8:	cc160613          	addi	x12,x12,-831 # d063ecc1 <exit+0xd063eb8f>
+sw x12, 0(x11)
+  cc:	c190                	c.sw	x12,0(x11)
+li x12, 0xa94c4b20
+  ce:	a94c5637          	lui	x12,0xa94c5
+  d2:	b2060613          	addi	x12,x12,-1248 # a94c4b20 <exit+0xa94c49ee>
+sw x12, 4(x11)
+  d6:	c1d0                	c.sw	x12,4(x11)
+li x12, 0x6361b19
+  d8:	06362637          	lui	x12,0x6362
+  dc:	b1960613          	addi	x12,x12,-1255 # 6361b19 <exit+0x63619e7>
+sw x12, 8(x11)
+  e0:	c590                	c.sw	x12,8(x11)
+li x12, 0xb41e375c
+  e2:	b41e3637          	lui	x12,0xb41e3
+  e6:	75c60613          	addi	x12,x12,1884 # b41e375c <exit+0xb41e362a>
+sw x12, 12(x11)
+  ea:	c5d0                	c.sw	x12,12(x11)
+li x12, 0x12eeb7d7
+  ec:	12eeb637          	lui	x12,0x12eeb
+  f0:	7d760613          	addi	x12,x12,2007 # 12eeb7d7 <exit+0x12eeb6a5>
+sw x12, 16(x11)
+  f4:	c990                	c.sw	x12,16(x11)
+li x12, 0x5bbc7acb
+  f6:	5bbc8637          	lui	x12,0x5bbc8
+  fa:	acb60613          	addi	x12,x12,-1333 # 5bbc7acb <exit+0x5bbc7999>
+sw x12, 20(x11)
+  fe:	c9d0                	c.sw	x12,20(x11)
+li x12, 0xed652cd
+ 100:	0ed65637          	lui	x12,0xed65
+ 104:	2cd60613          	addi	x12,x12,717 # ed652cd <exit+0xed6519b>
+sw x12, 24(x11)
+ 108:	cd90                	c.sw	x12,24(x11)
+li x12, 0xfd80b592
+ 10a:	fd80b637          	lui	x12,0xfd80b
+ 10e:	59260613          	addi	x12,x12,1426 # fd80b592 <exit+0xfd80b460>
+sw x12, 28(x11)
+ 112:	cdd0                	c.sw	x12,28(x11)
+li x10, 0
+ 114:	4501                	c.li	x10,0
+li x11, 0
+ 116:	4581                	c.li	x11,0
+li x12, 0
+ 118:	4601                	c.li	x12,0
+li x13, 0
+ 11a:	4681                	c.li	x13,0
+li x14, 0
+ 11c:	4701                	c.li	x14,0
+li x15, 0
+ 11e:	4781                	c.li	x15,0
+li x11, 131038
+ 120:	000205b7          	lui	x11,0x20
+ 124:	fde58593          	addi	x11,x11,-34 # 1ffde <exit+0x1feac>
+lw x25, 0(x11)
+ 128:	0005ac83          	lw	x25,0(x11)
+addi x19, x25, 0
+ 12c:	89e6                	c.mv	x19,x25
+divu x24, x18, x25
+ 12e:	03995c33          	divu	x24,x18,x25
+
+00000132 <exit>:
+// ============================================
+// System Exit (uses t registers only)
+// ============================================
+exit:
+    // Report success to testbench
+    li t0, 123456789
+ 132:	075bd2b7          	lui	x5,0x75bd
+ 136:	d1528293          	addi	x5,x5,-747 # 75bcd15 <exit+0x75bcbe3>
+    li t1, 0x20000000
+ 13a:	20000337          	lui	x6,0x20000
+    sw t0, 0(t1)
+ 13e:	00532023          	sw	x5,0(x6) # 20000000 <exit+0x1ffffece>
+    
+    // Disable IRQ handling before final trap
+    li t0, -1
+ 142:	52fd                	c.li	x5,-1
+ 144:	0602e28b          	.word	0x0602e28b
+    picorv32_maskirq_insn(t0, t0)
+    
+    // Trigger trap for clean exit
+    ebreak
+ 148:	9002                	c.ebreak
+ 14a:	0001                	c.addi	x0,0
+ 14c:	00000013          	addi	x0,x0,0
