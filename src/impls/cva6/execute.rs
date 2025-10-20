@@ -2,9 +2,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::env;
 use std::fs::{self, File};
-use std::io::BufReader;
+use std::io::{self, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use log::{debug, error, info, warn};
 use once_cell::sync::Lazy;
@@ -13,7 +15,7 @@ use serde::Serialize;
 
 use crate::{
     build_elf::{ElfBuildResult, build_elf_with_extensions},
-    error::{CVA6Error, ElfError, LogParseError, ParseError},
+    error::{CVA6Error, ElfError, LogParseError, ParseError, ProcessError},
     execution_output::{
         ExceptionInfo as TraitExceptionInfo, ExecutionOutput, MemValue as TraitMemValue,
         RegisterValue as TraitRegisterValue,
@@ -141,6 +143,7 @@ pub struct ExecutorConfig {
     pub cva6_binary: Option<PathBuf>,
     pub isa_base: ISABase,
     pub riscv_impl: RiscVImpl,
+    pub timeout: Option<Duration>,
 }
 
 impl ExecutorConfig {
@@ -165,6 +168,7 @@ impl ExecutorConfig {
             cva6_binary,
             isa_base,
             riscv_impl,
+            timeout: None,
         })
     }
 }
@@ -381,16 +385,124 @@ impl Cva6Executor {
             .arg(format!("+trace_log_dir={}", run_dir.display()))
             .arg("+debug_disable");
         cmd.current_dir(run_dir);
-        info!("Launching CVA6: {:?}", cmd);
+        cmd.stdout(Stdio::piped());
+        cmd.stderr(Stdio::piped());
+        let command_display = format!("{:?}", cmd);
+        info!("Launching CVA6: {}", command_display);
 
-        let status = cmd.status()?;
+        let mut child = cmd.spawn().map_err(|err| {
+            CVA6Error::from(ProcessError::SpawnFailed {
+                command: command_display.clone(),
+                source: err,
+            })
+        })?;
+
+        let stdout_reader = child
+            .stdout
+            .take()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Other, "failed to capture CVA6 stdout"))?;
+        let stderr_reader = child
+            .stderr
+            .take()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Other, "failed to capture CVA6 stderr"))?;
+
+        let stdout_handle = thread::spawn(move || -> Result<Vec<u8>, io::Error> {
+            let mut buffer = Vec::new();
+            let mut reader = BufReader::new(stdout_reader);
+            reader.read_to_end(&mut buffer)?;
+            Ok(buffer)
+        });
+        let stderr_handle = thread::spawn(move || -> Result<Vec<u8>, io::Error> {
+            let mut buffer = Vec::new();
+            let mut reader = BufReader::new(stderr_reader);
+            reader.read_to_end(&mut buffer)?;
+            Ok(buffer)
+        });
+
+        let timeout = self.config.timeout;
+        let start = Instant::now();
+        let mut timed_out = false;
+        let status = loop {
+            if let Some(status) = child.try_wait()? {
+                break status;
+            }
+            if let Some(limit) = timeout {
+                if start.elapsed() >= limit {
+                    timed_out = true;
+                    let _ = child.kill();
+                    break child.wait()?;
+                }
+            }
+            thread::sleep(Duration::from_millis(50));
+        };
+
+        let stdout_bytes = stdout_handle.join().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "CVA6 stdout reader thread panicked")
+        })??;
+        let stderr_bytes = stderr_handle.join().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "CVA6 stderr reader thread panicked")
+        })??;
+
+        let stdout_path = run_dir.join("cva6_stdout.log");
+        let stderr_path = run_dir.join("cva6_stderr.log");
+        fs::write(&stdout_path, &stdout_bytes).map_err(|err| {
+            error!(
+                "Failed to persist CVA6 stdout to {}: {}",
+                stdout_path.display(),
+                err
+            );
+            CVA6Error::from(ProcessError::FileWriteFailed {
+                path: stdout_path.clone(),
+                source: err,
+            })
+        })?;
+        fs::write(&stderr_path, &stderr_bytes).map_err(|err| {
+            error!(
+                "Failed to persist CVA6 stderr to {}: {}",
+                stderr_path.display(),
+                err
+            );
+            CVA6Error::from(ProcessError::FileWriteFailed {
+                path: stderr_path.clone(),
+                source: err,
+            })
+        })?;
+
+        debug!(
+            "CVA6 stdout saved to {} | stderr saved to {}",
+            stdout_path.display(),
+            stderr_path.display()
+        );
+
+        if timed_out {
+            if let Some(limit) = timeout {
+                error!(
+                    "CVA6 execution timed out after {:?}. Logs saved to {} and {}",
+                    limit,
+                    stdout_path.display(),
+                    stderr_path.display()
+                );
+                return Err(CVA6Error::from(ProcessError::TimedOut {
+                    command: command_display,
+                    timeout: limit,
+                }));
+            } else {
+                unreachable!("timed_out implies timeout was set");
+            }
+        }
 
         if !status.success() {
-            error!("CVA6 execution failed with status {:?}", status.code());
-            return Err(CVA6Error::BuildElfError(format!(
-                "CVA6 execution exited with status {:?}",
-                status.code()
-            )));
+            let stderr_text = String::from_utf8_lossy(&stderr_bytes).to_string();
+            error!(
+                "CVA6 execution failed with status {:?}. Logs saved to {} and {}",
+                status.code(),
+                stdout_path.display(),
+                stderr_path.display()
+            );
+            return Err(CVA6Error::from(ProcessError::ProcessFailed {
+                command: command_display,
+                stderr: stderr_text,
+            }));
         }
 
         debug!("CVA6 process exited successfully");

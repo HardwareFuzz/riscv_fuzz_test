@@ -2,6 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fs::{self, File},
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 use crate::{
@@ -40,15 +41,31 @@ pub fn run_diff_analysis(
         });
     }
 
+    let impl_timeouts = if config.impl_timeouts.is_empty() {
+        None
+    } else {
+        Some(&config.impl_timeouts)
+    };
+
     let initial_testcase = riscv_impls.generate_random_testcase(config.testcase_config.clone())?;
     let mut testcase = initial_testcase.clone();
 
     let mut iteration_index = 0usize;
     let mut iterations_executed = 0usize;
     let mut report_counters: HashMap<usize, usize> = HashMap::new();
+    let emit_json = config.emit_execution_output_json;
+    let emit_markdown = config.emit_execution_report_md;
 
     let mut iteration_dir = iteration_directory(&config.run_root, iteration_index);
-    let mut outputs = run_iteration(riscv_impls, &testcase, &impl_order, &iteration_dir)?;
+    let mut outputs = run_iteration(
+        riscv_impls,
+        &testcase,
+        &impl_order,
+        &iteration_dir,
+        impl_timeouts,
+        emit_json,
+        emit_markdown,
+    )?;
     iterations_executed += 1;
 
     match verify_initialization(&impl_order, &testcase, &outputs) {
@@ -116,7 +133,15 @@ pub fn run_diff_analysis(
         }
         iteration_index += 1;
         iteration_dir = iteration_directory(&config.run_root, iteration_index);
-        outputs = run_iteration(riscv_impls, &testcase, &impl_order, &iteration_dir)?;
+        outputs = run_iteration(
+            riscv_impls,
+            &testcase,
+            &impl_order,
+            &iteration_dir,
+            impl_timeouts,
+            emit_json,
+            emit_markdown,
+        )?;
         iterations_executed += 1;
 
         let summary_path = iteration_summary_path(&iteration_dir);
@@ -147,6 +172,9 @@ pub fn run_diff_analysis(
             &iteration_dir,
             write_round + 1,
             config.history_min_test_threshold,
+            impl_timeouts,
+            emit_json,
+            emit_markdown,
         )?;
         let cause_label = cause.description();
         let cause_description = format!("差异来源：{}", cause_label);
@@ -188,7 +216,15 @@ pub fn run_diff_analysis(
         }
         iteration_index += 1;
         iteration_dir = iteration_directory(&config.run_root, iteration_index);
-        outputs = run_iteration(riscv_impls, &testcase, &impl_order, &iteration_dir)?;
+        outputs = run_iteration(
+            riscv_impls,
+            &testcase,
+            &impl_order,
+            &iteration_dir,
+            impl_timeouts,
+            emit_json,
+            emit_markdown,
+        )?;
         iterations_executed += 1;
 
         let summary_path = iteration_summary_path(&iteration_dir);
@@ -267,6 +303,9 @@ fn classify_write_difference(
     iteration_dir: &Path,
     verification_round: usize,
     history_min_threshold: Option<usize>,
+    impl_timeouts: Option<&HashMap<RiscVImpl, Duration>>,
+    emit_execution_output_json: bool,
+    emit_execution_report_md: bool,
 ) -> Result<WriteDifferenceCause, DiffAnalysisError> {
     let replay_dir = iteration_dir.join(format!("write_replay_{:03}", verification_round));
     fs::create_dir_all(&replay_dir)?;
@@ -288,8 +327,15 @@ fn classify_write_difference(
             }
         };
 
-    let replay_outputs = match run_iteration(riscv_impls, &replay_testcase, impl_order, &replay_dir)
-    {
+    let replay_outputs = match run_iteration(
+        riscv_impls,
+        &replay_testcase,
+        impl_order,
+        &replay_dir,
+        impl_timeouts,
+        emit_execution_output_json,
+        emit_execution_report_md,
+    ) {
         Ok(outputs) => outputs,
         Err(err) => {
             write_replay_write_failure_report(
@@ -401,6 +447,9 @@ fn classify_write_difference(
             iteration_dir,
             verification_round,
             history_min_threshold,
+            impl_timeouts,
+            emit_execution_output_json,
+            emit_execution_report_md,
         ) {
             let minimize_root =
                 iteration_dir.join(format!("write_history_min_{:03}", verification_round));
@@ -421,6 +470,9 @@ fn minimize_history_write_difference(
     iteration_dir: &Path,
     verification_round: usize,
     history_min_threshold: Option<usize>,
+    impl_timeouts: Option<&HashMap<RiscVImpl, Duration>>,
+    emit_execution_output_json: bool,
+    emit_execution_report_md: bool,
 ) -> Result<(), DiffAnalysisError> {
     if diff.test_index == 0 {
         // 没有历史指令可以裁剪
@@ -447,6 +499,9 @@ fn minimize_history_write_difference(
         &minimize_root,
         0,
         target_index,
+        impl_timeouts,
+        emit_execution_output_json,
+        emit_execution_report_md,
     )?;
     cache.insert(0, initial_eval.clone());
     let mut best_start = 0usize;
@@ -463,6 +518,8 @@ fn minimize_history_write_difference(
                 target_index,
                 impl_order,
                 &minimize_root,
+                emit_execution_output_json,
+                emit_execution_report_md,
             );
         }
         HistoryCandidateStatus::TargetNoDifference => {
@@ -505,6 +562,9 @@ fn minimize_history_write_difference(
                 &minimize_root,
                 mid,
                 target_index,
+                impl_timeouts,
+                emit_execution_output_json,
+                emit_execution_report_md,
             )?;
             cache.insert(mid, evaluated.clone());
             evaluated
@@ -536,6 +596,8 @@ fn minimize_history_write_difference(
                         target_index,
                         impl_order,
                         &minimize_root,
+                        emit_execution_output_json,
+                        emit_execution_report_md,
                     );
                 } else {
                     let original_index = eval.start_index + *test_index;
@@ -556,6 +618,8 @@ fn minimize_history_write_difference(
                         target_index,
                         impl_order,
                         &minimize_root,
+                        emit_execution_output_json,
+                        emit_execution_report_md,
                     );
                 } else {
                     let original_index = eval.start_index + *test_index;
@@ -580,6 +644,8 @@ fn minimize_history_write_difference(
         target_index,
         impl_order,
         &minimize_root,
+        emit_execution_output_json,
+        emit_execution_report_md,
     )
 }
 
@@ -590,6 +656,8 @@ fn finalize_history_minimization(
     target_index: usize,
     impl_order: &[RiscVImpl],
     minimize_root: &Path,
+    emit_execution_output_json: bool,
+    emit_execution_report_md: bool,
 ) -> Result<(), DiffAnalysisError> {
     let minimized_dir = minimize_root.join("final");
     fs::create_dir_all(&minimized_dir)?;
@@ -600,20 +668,24 @@ fn finalize_history_minimization(
     for (impl_ref, output) in &best_eval.outputs {
         let impl_dir = minimized_dir.join(impl_ref.to_string());
         fs::create_dir_all(&impl_dir)?;
-        let output_file = File::create(impl_dir.join("execution_output.json"))?;
-        serde_json::to_writer_pretty(output_file, output)?;
-        let instructions = best_eval
-            .testcase
-            .combined_insts_of(impl_ref)
-            .ok_or_else(|| DiffAnalysisError::MissingInstructions {
-                impl_name: impl_ref.to_string(),
-            })?;
-        generate_execution_context_report(
-            output,
-            impl_dir.join("execution_report.md"),
-            &instructions,
-        )
-        .map_err(|err| DiffAnalysisError::Report(err))?;
+        if emit_execution_output_json {
+            let output_file = File::create(impl_dir.join("execution_output.json"))?;
+            serde_json::to_writer_pretty(output_file, output)?;
+        }
+        if emit_execution_report_md {
+            let instructions = best_eval
+                .testcase
+                .combined_insts_of(impl_ref)
+                .ok_or_else(|| DiffAnalysisError::MissingInstructions {
+                    impl_name: impl_ref.to_string(),
+                })?;
+            generate_execution_context_report(
+                output,
+                impl_dir.join("execution_report.md"),
+                &instructions,
+            )
+            .map_err(|err| DiffAnalysisError::Report(err))?;
+        }
     }
 
     let report_path = minimize_root.join("report_history_minimization.md");
@@ -637,6 +709,9 @@ fn evaluate_history_candidate(
     minimize_root: &Path,
     start_index: usize,
     target_index: usize,
+    impl_timeouts: Option<&HashMap<RiscVImpl, Duration>>,
+    emit_execution_output_json: bool,
+    emit_execution_report_md: bool,
 ) -> Result<HistoryEvaluation, DiffAnalysisError> {
     if start_index > target_index {
         return Err(DiffAnalysisError::TestInstructionCountMismatch {
@@ -649,7 +724,15 @@ fn evaluate_history_candidate(
 
     let trimmed = build_history_trimmed_testcase(testcase, impl_order, start_index, target_index)?;
     let candidate_dir = minimize_root.join(format!("candidate_{:03}", start_index));
-    let outputs = run_iteration(riscv_impls, &trimmed, impl_order, &candidate_dir)?;
+    let outputs = run_iteration(
+        riscv_impls,
+        &trimmed,
+        impl_order,
+        &candidate_dir,
+        impl_timeouts,
+        emit_execution_output_json,
+        emit_execution_report_md,
+    )?;
     let summary_path = iteration_summary_path(&candidate_dir);
     write_execution_state_report(&summary_path, &trimmed, &outputs, impl_order)?;
     let new_target = target_index.checked_sub(start_index).ok_or_else(|| {
@@ -1019,6 +1102,9 @@ fn run_iteration(
     testcase: &GeneratedTestCase,
     impl_order: &[RiscVImpl],
     iteration_dir: &Path,
+    impl_timeouts: Option<&HashMap<RiscVImpl, Duration>>,
+    emit_execution_output_json: bool,
+    emit_execution_report_md: bool,
 ) -> Result<HashMap<RiscVImpl, ExecutionContextOutput>, DiffAnalysisError> {
     fs::create_dir_all(iteration_dir)?;
 
@@ -1026,7 +1112,7 @@ fn run_iteration(
     serde_json::to_writer_pretty(testcase_file, testcase)?;
 
     let outputs = riscv_impls
-        .execute(testcase, iteration_dir)
+        .execute(testcase, iteration_dir, impl_timeouts)
         .map_err(|err| DiffAnalysisError::Execution(err))?;
 
     for impl_ref in impl_order {
@@ -1038,17 +1124,25 @@ fn run_iteration(
         let impl_dir = iteration_dir.join(impl_ref.to_string());
         fs::create_dir_all(&impl_dir)?;
 
-        let output_file = File::create(impl_dir.join("execution_output.json"))?;
-        serde_json::to_writer_pretty(output_file, ctx)?;
+        if emit_execution_output_json {
+            let output_file = File::create(impl_dir.join("execution_output.json"))?;
+            serde_json::to_writer_pretty(output_file, ctx)?;
+        }
 
-        let instructions = testcase.combined_insts_of(impl_ref).ok_or_else(|| {
-            DiffAnalysisError::MissingInstructions {
-                impl_name: impl_ref.to_string(),
-            }
-        })?;
+        if emit_execution_report_md {
+            let instructions = testcase.combined_insts_of(impl_ref).ok_or_else(|| {
+                DiffAnalysisError::MissingInstructions {
+                    impl_name: impl_ref.to_string(),
+                }
+            })?;
 
-        generate_execution_context_report(ctx, impl_dir.join("execution_report.md"), &instructions)
+            generate_execution_context_report(
+                ctx,
+                impl_dir.join("execution_report.md"),
+                &instructions,
+            )
             .map_err(|err| DiffAnalysisError::Report(err))?;
+        }
     }
 
     Ok(outputs)

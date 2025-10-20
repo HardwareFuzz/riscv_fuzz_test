@@ -2,11 +2,13 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::env;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus};
+use std::process::{Command, ExitStatus, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
-use log::{debug, info};
+use log::{debug, error, info};
 use once_cell::sync::Lazy;
 use regex::Regex;
 use serde::Serialize;
@@ -89,6 +91,7 @@ pub struct ExecutorConfig {
     pub riscv_impl: RiscVImpl,
     pub rocket_binary: Option<PathBuf>,
     pub emulator_args: Vec<String>,
+    pub timeout: Option<Duration>,
 }
 
 impl ExecutorConfig {
@@ -99,6 +102,7 @@ impl ExecutorConfig {
             riscv_impl,
             rocket_binary: None,
             emulator_args: vec!["--cycle-count".to_string(), "+verbose".to_string()],
+            timeout: None,
         }
     }
 
@@ -233,31 +237,101 @@ impl RocketExecutor {
         let mut cmd = Command::new(&rocket_path);
         cmd.args(&self.config.emulator_args);
         cmd.arg(&build.executable_file);
+        cmd.current_dir(run_dir);
+        cmd.stdout(Stdio::piped());
+        cmd.stderr(Stdio::piped());
 
-        debug!("Rocket command line: {:?}", cmd);
+        let command_display = format!("{:?}", cmd);
+        debug!("Rocket command line: {}", command_display);
 
-        let output = cmd.current_dir(run_dir).output()?;
+        let mut child = cmd.spawn().map_err(|err| {
+            RocketError::from(ProcessError::SpawnFailed {
+                command: command_display.clone(),
+                source: err,
+            })
+        })?;
+
+        let stdout_reader = child.stdout.take().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::Other, "failed to capture Rocket stdout")
+        })?;
+        let stderr_reader = child.stderr.take().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::Other, "failed to capture Rocket stderr")
+        })?;
+
+        let stdout_handle = thread::spawn(move || -> Result<Vec<u8>, io::Error> {
+            let mut buffer = Vec::new();
+            let mut reader = BufReader::new(stdout_reader);
+            reader.read_to_end(&mut buffer)?;
+            Ok(buffer)
+        });
+        let stderr_handle = thread::spawn(move || -> Result<Vec<u8>, io::Error> {
+            let mut buffer = Vec::new();
+            let mut reader = BufReader::new(stderr_reader);
+            reader.read_to_end(&mut buffer)?;
+            Ok(buffer)
+        });
+
+        let timeout = self.config.timeout;
+        let start = Instant::now();
+        let mut timed_out = false;
+        let status = loop {
+            if let Some(status) = child.try_wait()? {
+                break status;
+            }
+            if let Some(limit) = timeout {
+                if start.elapsed() >= limit {
+                    timed_out = true;
+                    let _ = child.kill();
+                    break child.wait()?;
+                }
+            }
+            thread::sleep(Duration::from_millis(50));
+        };
+
+        let stdout_bytes = stdout_handle
+            .join()
+            .map_err(|_| io::Error::new(io::ErrorKind::Other, "stdout reader panicked"))??;
+        let stderr_bytes = stderr_handle
+            .join()
+            .map_err(|_| io::Error::new(io::ErrorKind::Other, "stderr reader panicked"))??;
 
         let stdout_path = run_dir.join("rocket_stdout.log");
         let stderr_path = run_dir.join("rocket_stderr.log");
-        fs::write(&stdout_path, &output.stdout).map_err(|e| {
+        fs::write(&stdout_path, &stdout_bytes).map_err(|e| {
             RocketError::from(ProcessError::FileWriteFailed {
                 path: stdout_path.clone(),
                 source: e,
             })
         })?;
-        fs::write(&stderr_path, &output.stderr).map_err(|e| {
+        fs::write(&stderr_path, &stderr_bytes).map_err(|e| {
             RocketError::from(ProcessError::FileWriteFailed {
                 path: stderr_path.clone(),
                 source: e,
             })
         })?;
 
+        let stdout = String::from_utf8_lossy(&stdout_bytes).to_string();
+        let stderr = String::from_utf8_lossy(&stderr_bytes).to_string();
+
+        if timed_out {
+            if let Some(limit) = timeout {
+                error!("Rocket execution timed out after {:?}", limit);
+                return Err(RocketError::from(ProcessError::TimedOut {
+                    command: command_display,
+                    timeout: limit,
+                }));
+            } else {
+                unreachable!("timed_out implies timeout was set");
+            }
+        }
+
+        info!("Rocket finished with status {:?}", status.code());
+
         Ok(RocketRunResult {
             build: build.clone(),
-            status: output.status,
-            stdout: String::from_utf8_lossy(&output.stdout).to_string(),
-            stderr: String::from_utf8_lossy(&output.stderr).to_string(),
+            status,
+            stdout,
+            stderr,
             stdout_path,
             stderr_path,
         })

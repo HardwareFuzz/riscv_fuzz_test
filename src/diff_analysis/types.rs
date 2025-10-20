@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::PathBuf};
+use std::{collections::HashMap, path::PathBuf, time::Duration};
 
 use serde::Deserialize;
 use thiserror::Error;
@@ -16,6 +16,9 @@ pub struct DiffAnalysisConfig {
     pub run_root: PathBuf,
     pub max_iterations: Option<usize>,
     pub history_min_test_threshold: Option<usize>,
+    pub impl_timeouts: HashMap<RiscVImpl, Duration>,
+    pub emit_execution_output_json: bool,
+    pub emit_execution_report_md: bool,
 }
 
 /// Diff-analysis settings that do not include the output directory.
@@ -25,15 +28,29 @@ pub struct DiffAnalysisSettings {
     pub max_iterations: Option<usize>,
     #[serde(default)]
     pub history_min_test_threshold: Option<usize>,
+    #[serde(default)]
+    pub impl_timeout_secs: HashMap<RiscVImpl, u64>,
+    #[serde(default)]
+    pub emit_execution_output_json: bool,
+    #[serde(default)]
+    pub emit_execution_report_md: bool,
 }
 
 impl DiffAnalysisSettings {
     pub fn with_run_root(&self, run_root: PathBuf) -> DiffAnalysisConfig {
+        let impl_timeouts = self
+            .impl_timeout_secs
+            .iter()
+            .map(|(impl_ref, secs)| (*impl_ref, Duration::from_secs(*secs)))
+            .collect();
         DiffAnalysisConfig {
             testcase_config: self.testcase_config.clone(),
             run_root,
             max_iterations: self.max_iterations,
             history_min_test_threshold: self.history_min_test_threshold,
+            impl_timeouts,
+            emit_execution_output_json: self.emit_execution_output_json,
+            emit_execution_report_md: self.emit_execution_report_md,
         }
     }
 }

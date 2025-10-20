@@ -1,4 +1,4 @@
-use std::env::current_dir;
+use std::{collections::HashMap, env::current_dir};
 
 use super::*;
 use crate::{
@@ -28,6 +28,7 @@ fn diff_analysis_all_rv32_completes() {
         run_root: run_root.clone(),
         max_iterations: None,
         history_min_test_threshold: None,
+        impl_timeouts: HashMap::new(),
     };
 
     let result =
@@ -64,6 +65,7 @@ fn diff_analysis_all_rv64_completes() {
         run_root: run_root.clone(),
         max_iterations: None,
         history_min_test_threshold: None,
+        impl_timeouts: HashMap::new(),
     };
 
     let result =
@@ -97,5 +99,6 @@ fn test_save() {
         run_root: "".to_string().into(),
         max_iterations: None,
         history_min_test_threshold: None,
+        impl_timeouts: HashMap::new(),
     };
 }
