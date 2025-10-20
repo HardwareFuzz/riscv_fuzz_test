@@ -2,9 +2,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::env;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus};
+use std::process::{Command, ExitStatus, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use log::{debug, error, info};
 use once_cell::sync::Lazy;
@@ -89,6 +91,7 @@ pub struct ExecutorConfig {
     pub isa_base: ISABase,
     pub riscv_impl: RiscVImpl,
     pub spike_args: Vec<String>,
+    pub timeout: Option<Duration>,
 }
 
 impl ExecutorConfig {
@@ -98,6 +101,7 @@ impl ExecutorConfig {
             isa_base,
             riscv_impl,
             spike_args: Vec::new(),
+            timeout: None,
         }
     }
 
@@ -264,20 +268,68 @@ impl SpikeExecutor {
         cmd.arg("-l");
         cmd.args(&self.config.spike_args);
         cmd.arg(&build.executable_file);
+        cmd.current_dir(run_dir);
+        cmd.stdout(Stdio::piped());
+        cmd.stderr(Stdio::piped());
 
-        info!("Launching Spike command: {:?}", cmd);
+        let command_display = format!("{:?}", cmd);
+        info!("Launching Spike command: {}", command_display);
 
-        let output = cmd.current_dir(run_dir).output().map_err(|err| {
+        let mut child = cmd.spawn().map_err(|err| {
             error!("Failed to execute spike command: {}", err);
             SpikeError::from(ProcessError::SpawnFailed {
-                command: format!("{:?}", cmd),
+                command: command_display.clone(),
                 source: err,
             })
         })?;
 
+        let stdout_reader = child.stdout.take().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::Other, "failed to capture Spike stdout")
+        })?;
+        let stderr_reader = child.stderr.take().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::Other, "failed to capture Spike stderr")
+        })?;
+
+        let stdout_handle = thread::spawn(move || -> Result<Vec<u8>, io::Error> {
+            let mut buffer = Vec::new();
+            let mut reader = BufReader::new(stdout_reader);
+            reader.read_to_end(&mut buffer)?;
+            Ok(buffer)
+        });
+        let stderr_handle = thread::spawn(move || -> Result<Vec<u8>, io::Error> {
+            let mut buffer = Vec::new();
+            let mut reader = BufReader::new(stderr_reader);
+            reader.read_to_end(&mut buffer)?;
+            Ok(buffer)
+        });
+
+        let timeout = self.config.timeout;
+        let start = Instant::now();
+        let mut timed_out = false;
+        let status = loop {
+            if let Some(status) = child.try_wait()? {
+                break status;
+            }
+            if let Some(limit) = timeout {
+                if start.elapsed() >= limit {
+                    timed_out = true;
+                    let _ = child.kill();
+                    break child.wait()?;
+                }
+            }
+            thread::sleep(Duration::from_millis(50));
+        };
+
+        let stdout_bytes = stdout_handle
+            .join()
+            .map_err(|_| io::Error::new(io::ErrorKind::Other, "stdout reader panicked"))??;
+        let stderr_bytes = stderr_handle
+            .join()
+            .map_err(|_| io::Error::new(io::ErrorKind::Other, "stderr reader panicked"))??;
+
         let stdout_path = run_dir.join("spike_stdout.log");
         let stderr_path = run_dir.join("spike_stderr.log");
-        fs::write(&stdout_path, &output.stdout).map_err(|err| {
+        fs::write(&stdout_path, &stdout_bytes).map_err(|err| {
             error!(
                 "Failed to persist Spike stdout to {}: {}",
                 stdout_path.display(),
@@ -288,7 +340,7 @@ impl SpikeExecutor {
                 source: err,
             })
         })?;
-        fs::write(&stderr_path, &output.stderr).map_err(|err| {
+        fs::write(&stderr_path, &stderr_bytes).map_err(|err| {
             error!(
                 "Failed to persist Spike stderr to {}: {}",
                 stderr_path.display(),
@@ -300,13 +352,25 @@ impl SpikeExecutor {
             })
         })?;
 
-        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-        let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+        let stdout = String::from_utf8_lossy(&stdout_bytes).to_string();
+        let stderr = String::from_utf8_lossy(&stderr_bytes).to_string();
+
+        if timed_out {
+            if let Some(limit) = timeout {
+                error!("Spike execution timed out after {:?}", limit);
+                return Err(SpikeError::from(ProcessError::TimedOut {
+                    command: command_display,
+                    timeout: limit,
+                }));
+            } else {
+                unreachable!("timed_out implies timeout was set");
+            }
+        }
 
         Ok(SpikeRunResult {
             build: build.clone(),
             isa: isa_string.to_string(),
-            status: output.status,
+            status,
             stdout,
             stderr,
             stdout_path,

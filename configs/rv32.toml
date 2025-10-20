@@ -15,3 +15,14 @@ history_min_test_threshold = 10
 
 # Optional: pick a subset of implementations; omit this to run all supported cores
 # riscv_impls = ["Spike", "Rocket", "PicoRV32"]
+
+# Optional: configure per-implementation timeouts (seconds); omit to disable
+[impl_timeout_secs]
+Spike = 60
+Rocket = 60
+PicoRV32 = 60
+CVA6 = 60
+
+# 输出json和md, 默认不输出
+# emit_execution_output_json = true
+# emit_execution_report_md = true

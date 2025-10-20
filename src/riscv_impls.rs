@@ -1,5 +1,6 @@
 use std::fmt::Display;
 use std::path::Path;
+use std::time::Duration;
 
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
@@ -105,43 +106,47 @@ impl RiscVImpl {
         run_root: P,
         isa_base: ISABase,
         user_insts: &[String],
+        timeout: Option<Duration>,
     ) -> Result<ExecutionOutput, ExecutionError> {
         let run_root = run_root.as_ref();
+        let impl_name = format!("{:?}", self);
+        let isa_base_name = format!("{:?}", isa_base);
+
         if !self.supported_isa_bases().contains(&isa_base) {
             return Err(ExecutionError::UnsupportedIsaBase {
-                impl_name: format!("{:?}", self),
-                isa_base: format!("{:?}", isa_base),
+                impl_name: impl_name.clone(),
+                isa_base: isa_base_name.clone(),
             });
         }
 
         match self {
-            RiscVImpl::Spike => {
-                impls::spike::execute(run_root, isa_base, user_insts).map_err(|e| {
-                    ExecutionError::UnsupportedIsaBase {
-                        impl_name: format!("{:?}", self),
-                        isa_base: format!("{}: {}", isa_base, e),
-                    }
-                })
-            }
-            RiscVImpl::Rocket => {
-                impls::rocket::execute(run_root, isa_base, user_insts).map_err(|e| {
-                    ExecutionError::UnsupportedIsaBase {
-                        impl_name: format!("{:?}", self),
-                        isa_base: format!("{}: {}", isa_base, e),
-                    }
-                })
-            }
-            RiscVImpl::PicoRV32 => impls::picorv32::execute(run_root, isa_base, user_insts)
-                .map_err(|e| ExecutionError::UnsupportedIsaBase {
-                    impl_name: format!("{:?}", self),
-                    isa_base: format!("{}: {}", isa_base, e),
+            RiscVImpl::Spike => impls::spike::execute(run_root, isa_base, user_insts, timeout)
+                .map_err(|e| ExecutionError::ImplementationFailed {
+                    impl_name: impl_name.clone(),
+                    isa_base: isa_base_name.clone(),
+                    source: e,
                 }),
-            RiscVImpl::CVA6 => impls::cva6::execute(run_root, isa_base, user_insts).map_err(|e| {
-                ExecutionError::UnsupportedIsaBase {
-                    impl_name: format!("{:?}", self),
-                    isa_base: format!("{}: {}", isa_base, e),
-                }
-            }),
+            RiscVImpl::Rocket => impls::rocket::execute(run_root, isa_base, user_insts, timeout)
+                .map_err(|e| ExecutionError::ImplementationFailed {
+                    impl_name: impl_name.clone(),
+                    isa_base: isa_base_name.clone(),
+                    source: e,
+                }),
+            RiscVImpl::PicoRV32 => {
+                impls::picorv32::execute(run_root, isa_base, user_insts, timeout).map_err(|e| {
+                    ExecutionError::ImplementationFailed {
+                        impl_name: impl_name.clone(),
+                        isa_base: isa_base_name.clone(),
+                        source: e,
+                    }
+                })
+            }
+            RiscVImpl::CVA6 => impls::cva6::execute(run_root, isa_base, user_insts, timeout)
+                .map_err(|e| ExecutionError::ImplementationFailed {
+                    impl_name: impl_name.clone(),
+                    isa_base: isa_base_name.clone(),
+                    source: e,
+                }),
         }
     }
 }

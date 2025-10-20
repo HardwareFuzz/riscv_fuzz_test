@@ -1,7 +1,9 @@
 use std::{
     collections::{BTreeSet, HashMap},
     convert::TryFrom,
+    fs,
     path::Path,
+    time::{Duration, Instant},
 };
 
 use log::info;
@@ -394,11 +396,18 @@ impl RiscVImplVec {
         &self,
         testcase: &GeneratedTestCase,
         run_dir: P,
+        timeouts: Option<&HashMap<RiscVImpl, Duration>>,
     ) -> Result<HashMap<RiscVImpl, ExecutionContextOutput>, Box<dyn std::error::Error>> {
         let mut result = HashMap::new();
-        for (impl_ref, insts) in &testcase.combined_insts() {
-            let dir = run_dir.as_ref().join(impl_ref.to_string());
-            let mut output = impl_ref.execute(dir, testcase.config.isa_base, &insts)?;
+        let combined = testcase.combined_insts();
+        let run_root = run_dir.as_ref();
+        let mut durations: Vec<(RiscVImpl, Duration)> = Vec::new();
+        for (impl_ref, insts) in &combined {
+            let dir = run_root.join(impl_ref.to_string());
+            let timeout = timeouts.and_then(|map| map.get(impl_ref).copied());
+            let start = Instant::now();
+            let mut output = impl_ref.execute(dir, testcase.config.isa_base, insts, timeout)?;
+            let elapsed = start.elapsed();
             let range = testcase.mem_range.get(impl_ref).copied().ok_or_else(|| {
                 std::io::Error::new(
                     std::io::ErrorKind::NotFound,
@@ -413,6 +422,23 @@ impl RiscVImplVec {
             let context_output =
                 ExecutionContextOutput::from_execution_output(output, range, insts)?;
             result.insert(impl_ref.clone(), context_output);
+            durations.push((impl_ref.clone(), elapsed));
+        }
+
+        if !durations.is_empty() {
+            durations.sort_by_key(|(impl_ref, _)| impl_ref.clone());
+            let mut report = String::from(
+                "# Execution Timings\n\n| Implementation | Duration (s) |\n| --- | --- |\n",
+            );
+            for (impl_ref, duration) in durations {
+                report.push_str(&format!(
+                    "| {} | {:.3} |\n",
+                    impl_ref,
+                    duration.as_secs_f64()
+                ));
+            }
+            let timing_path = run_root.join("execution_timings.md");
+            fs::write(timing_path, report)?;
         }
 
         Ok(result)
@@ -443,7 +469,9 @@ mod integration_tests {
             .unwrap();
 
         let run_dir = current_dir().unwrap().join("temp").join("test_all_rv32");
-        let execution_output = riscv_impl_vec.execute(&testcase, run_dir.clone()).unwrap();
+        let execution_output = riscv_impl_vec
+            .execute(&testcase, run_dir.clone(), None)
+            .unwrap();
         for (r_i, e_o) in execution_output {
             let md_file = run_dir.join(r_i.to_string()).with_extension("md");
             if let Some(insts) = testcase.combined_insts_of(&r_i) {
@@ -470,7 +498,9 @@ mod integration_tests {
             .unwrap();
 
         let run_dir = current_dir().unwrap().join("temp").join("test_all_rv64");
-        let execution_output = riscv_impl_vec.execute(&testcase, run_dir.clone()).unwrap();
+        let execution_output = riscv_impl_vec
+            .execute(&testcase, run_dir.clone(), None)
+            .unwrap();
         for (r_i, e_o) in execution_output {
             let md_file = run_dir.join(r_i.to_string()).with_extension("md");
             if let Some(insts) = testcase.combined_insts_of(&r_i) {

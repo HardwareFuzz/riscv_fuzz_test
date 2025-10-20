@@ -1,3 +1,5 @@
+use std::error::Error as StdError;
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -5,13 +7,12 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, Ordering},
 };
 use std::thread;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result, anyhow};
 use clap::{Parser, Subcommand};
 use serde::Deserialize;
 
-use riscv_fuzz_test::diff_analysis::{DiffAnalysisSettings, run_diff_analysis};
+use riscv_fuzz_test::diff_analysis::{DiffAnalysisError, DiffAnalysisSettings, run_diff_analysis};
 use riscv_fuzz_test::execution_output::{
     ExecutionContextOutput, generate_execution_context_report,
 };
@@ -19,6 +20,84 @@ use riscv_fuzz_test::isa_base::ISABase;
 use riscv_fuzz_test::riscv_impls::RiscVImpl;
 use riscv_fuzz_test::riscv_impls_vec::RiscVImplVec;
 use serde_json::to_writer_pretty;
+
+type Result<T> = std::result::Result<T, CliError>;
+
+#[derive(Debug)]
+struct CliError {
+    message: String,
+    source: Option<Box<dyn StdError + Send + Sync>>,
+}
+
+impl CliError {
+    fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            source: None,
+        }
+    }
+
+    fn with_source<E>(message: impl Into<String>, source: E) -> Self
+    where
+        E: StdError + Send + Sync + 'static,
+    {
+        Self {
+            message: message.into(),
+            source: Some(Box::new(source)),
+        }
+    }
+}
+
+impl std::fmt::Display for CliError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl StdError for CliError {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        self.source
+            .as_ref()
+            .map(|src| src.as_ref() as &(dyn StdError + 'static))
+    }
+}
+
+trait ResultExt<T> {
+    fn with_context<F, M>(self, f: F) -> Result<T>
+    where
+        F: FnOnce() -> M,
+        M: Into<String>;
+
+    fn context<M>(self, message: M) -> Result<T>
+    where
+        M: Into<String>;
+}
+
+impl<T, E> ResultExt<T> for std::result::Result<T, E>
+where
+    E: StdError + Send + Sync + 'static,
+{
+    fn with_context<F, M>(self, f: F) -> Result<T>
+    where
+        F: FnOnce() -> M,
+        M: Into<String>,
+    {
+        self.map_err(|err| CliError::with_source(f().into(), err))
+    }
+
+    fn context<M>(self, message: M) -> Result<T>
+    where
+        M: Into<String>,
+    {
+        self.map_err(|err| CliError::with_source(message.into(), err))
+    }
+}
+
+macro_rules! bail {
+    ($($arg:tt)*) => {
+        return Err(CliError::new(format!($($arg)*)));
+    };
+}
 
 #[derive(Parser)]
 #[command(
@@ -54,6 +133,10 @@ enum Command {
         /// Directory used to store build artifacts, logs, and execution reports
         #[arg(long = "run-dir")]
         run_dir: PathBuf,
+
+        /// Optional timeout in seconds for the implementation execution; omit for no timeout
+        #[arg(long = "timeout-secs")]
+        timeout_secs: Option<u64>,
     },
     #[command(
         name = "diff",
@@ -72,6 +155,10 @@ enum Command {
         /// Number of diff analysis workers to run in parallel
         #[arg(long, default_value_t = 1)]
         concurrency: usize,
+
+        /// Total number of diff-analysis runs to execute across all workers
+        #[arg(long = "max-runs")]
+        max_runs: Option<usize>,
     },
 }
 
@@ -91,12 +178,14 @@ fn main() -> Result<()> {
             riscv_impl,
             isa,
             run_dir,
-        } => run_execute_mode(asm, riscv_impl, isa, run_dir),
+            timeout_secs,
+        } => run_execute_mode(asm, riscv_impl, isa, run_dir, timeout_secs),
         Command::DiffAnalysis {
             diff_config,
             run_dir,
             concurrency,
-        } => run_diff_analysis_mode(diff_config, concurrency, run_dir),
+            max_runs,
+        } => run_diff_analysis_mode(diff_config, concurrency, run_dir, max_runs),
     }
 }
 
@@ -105,10 +194,11 @@ fn run_execute_mode(
     riscv_impl: RiscVImpl,
     isa: ISABase,
     run_dir: PathBuf,
+    timeout_secs: Option<u64>,
 ) -> Result<()> {
     let instructions = load_instructions(&asm)?;
     if instructions.is_empty() {
-        anyhow::bail!("no instructions were found in `{}`", asm.display());
+        bail!("no instructions were found in `{}`", asm.display());
     }
 
     let isa_base: ISABase = isa.into();
@@ -116,14 +206,18 @@ fn run_execute_mode(
     fs::create_dir_all(&impl_run_dir)
         .with_context(|| format!("failed to create run directory {}", impl_run_dir.display()))?;
 
+    let timeout = timeout_secs.map(Duration::from_secs);
+
+    let exec_start = Instant::now();
     let execution_output = riscv_impl
-        .execute(&impl_run_dir, isa_base, &instructions)
+        .execute(&impl_run_dir, isa_base, &instructions, timeout)
         .with_context(|| {
             format!(
                 "failed to execute instructions on implementation {} ({isa_base})",
                 riscv_impl
             )
         })?;
+    let exec_duration = exec_start.elapsed();
 
     let mem_range = riscv_impl.user_mem_range();
     let context_output =
@@ -137,8 +231,9 @@ fn run_execute_mode(
         .with_context(|| format!("failed to write {}", json_path.display()))?;
 
     let report_path = impl_run_dir.join("execution_report.md");
-    generate_execution_context_report(&context_output, &report_path, &instructions)
-        .map_err(|err| anyhow!("failed to write {}: {err}", report_path.display()))?;
+    generate_execution_context_report(&context_output, &report_path, &instructions).map_err(
+        |err| CliError::new(format!("failed to write {}: {err}", report_path.display())),
+    )?;
 
     let snapshot_path = impl_run_dir.join("user_instructions.asm");
     fs::write(&snapshot_path, instructions.join("\n") + "\n").with_context(|| {
@@ -147,6 +242,15 @@ fn run_execute_mode(
             snapshot_path.display()
         )
     })?;
+
+    let timing_report = format!(
+        "# Execution Timing\n\n| Implementation | Duration (s) |\n| --- | --- |\n| {} | {:.3} |\n",
+        riscv_impl,
+        exec_duration.as_secs_f64()
+    );
+    let timing_path = impl_run_dir.join("execution_timing.md");
+    fs::write(&timing_path, timing_report)
+        .with_context(|| format!("failed to write {}", timing_path.display()))?;
 
     println!(
         "Executed {} instructions on {} ({isa_base}); report at {}",
@@ -162,10 +266,16 @@ fn run_diff_analysis_mode(
     diff_config_path: PathBuf,
     concurrency: usize,
     run_dir: PathBuf,
+    max_runs: Option<usize>,
 ) -> Result<()> {
     let worker_count = concurrency;
     if worker_count == 0 {
-        anyhow::bail!("--concurrency must be greater than zero");
+        bail!("--concurrency must be greater than zero");
+    }
+
+    if matches!(max_runs, Some(0)) {
+        println!("No diff-analysis runs requested; exiting.");
+        return Ok(());
     }
 
     fs::create_dir_all(&run_dir)
@@ -177,7 +287,7 @@ fn run_diff_analysis_mode(
     } = load_diff_analysis_file_config(&diff_config_path)?;
     let riscv_impl_vec = if let Some(explicit_impls) = &riscv_impls {
         if explicit_impls.is_empty() {
-            anyhow::bail!("diff-analysis config `riscv_impls` cannot be empty");
+            bail!("diff-analysis config `riscv_impls` cannot be empty");
         }
         RiscVImplVec::from_impls(explicit_impls.clone())
     } else {
@@ -187,6 +297,7 @@ fn run_diff_analysis_mode(
     let shared_settings = Arc::new(settings);
     let shared_impls = Arc::new(riscv_impl_vec);
     let run_counter = Arc::new(AtomicU64::new(0));
+    let max_runs_limit = max_runs.map(|v| v as u64);
     let keep_running = Arc::new(AtomicBool::new(true));
 
     let signal_flag = Arc::clone(&keep_running);
@@ -210,6 +321,7 @@ fn run_diff_analysis_mode(
         let worker_base_dir = run_dir.clone();
         let worker_counter = Arc::clone(&run_counter);
         let worker_flag = Arc::clone(&keep_running);
+        let worker_limit = max_runs_limit;
 
         handles.push(thread::spawn(move || {
             diff_worker_loop(
@@ -219,22 +331,28 @@ fn run_diff_analysis_mode(
                 worker_base_dir,
                 worker_counter,
                 worker_flag,
+                worker_limit,
             )
         }));
     }
 
-    let mut first_error: Option<anyhow::Error> = None;
+    let mut first_error: Option<CliError> = None;
     for handle in handles {
         match handle.join() {
             Ok(Ok(())) => {}
             Ok(Err(err)) => {
+                keep_running.store(false, Ordering::SeqCst);
                 if first_error.is_none() {
                     first_error = Some(err);
                 }
             }
             Err(panic) => {
+                keep_running.store(false, Ordering::SeqCst);
                 if first_error.is_none() {
-                    first_error = Some(anyhow!("diff analysis worker panicked: {:?}", panic));
+                    first_error = Some(CliError::new(format!(
+                        "diff analysis worker panicked: {:?}",
+                        panic
+                    )));
                 }
             }
         }
@@ -255,14 +373,23 @@ fn diff_worker_loop(
     base_run_dir: PathBuf,
     counter: Arc<AtomicU64>,
     running: Arc<AtomicBool>,
+    max_runs: Option<u64>,
 ) -> Result<()> {
     while running.load(Ordering::SeqCst) {
-        let run_root = next_run_directory(
+        let maybe_run_root = next_run_directory(
             &base_run_dir,
             settings.testcase_config.isa_base,
             &*counter,
             worker_id,
+            max_runs,
         )?;
+        let run_root = match maybe_run_root {
+            Some(path) => path,
+            None => {
+                running.store(false, Ordering::SeqCst);
+                break;
+            }
+        };
         fs::create_dir_all(&run_root).with_context(|| {
             format!(
                 "failed to create diff-analysis directory {}",
@@ -294,6 +421,17 @@ fn diff_worker_loop(
                     worker_id,
                     run_root.display()
                 );
+                if let Err(report_err) =
+                    write_diff_analysis_failure_report(&run_root, worker_id, &err)
+                {
+                    eprintln!(
+                        "[worker {:02}] failed to write diff-analysis failure report in {}: {}",
+                        worker_id,
+                        run_root.display(),
+                        report_err
+                    );
+                }
+                continue;
             }
         }
 
@@ -306,16 +444,64 @@ fn diff_worker_loop(
     Ok(())
 }
 
+fn write_diff_analysis_failure_report(
+    run_root: &Path,
+    worker_id: usize,
+    error: &DiffAnalysisError,
+) -> Result<()> {
+    let report_path = run_root.join("diff_analysis_failure.md");
+    if let Some(parent) = report_path.parent() {
+        fs::create_dir_all(parent).with_context(|| {
+            format!(
+                "failed to prepare failure report directory {}",
+                parent.display()
+            )
+        })?;
+    }
+
+    let mut content = String::new();
+    writeln!(
+        &mut content,
+        "# Diff Analysis Run Failed\n\n- Worker ID: {:02}\n- Error: {}\n",
+        worker_id, error
+    )
+    .unwrap();
+    writeln!(&mut content, "```text\n{:#?}\n```", error).unwrap();
+
+    fs::write(&report_path, content).with_context(|| {
+        format!(
+            "failed to write diff-analysis failure report {}",
+            report_path.display()
+        )
+    })?;
+    Ok(())
+}
+
 fn next_run_directory(
     base_run_dir: &Path,
     isa_base: ISABase,
     counter: &AtomicU64,
     worker_id: usize,
-) -> Result<PathBuf> {
+    max_runs: Option<u64>,
+) -> Result<Option<PathBuf>> {
+    let seq = if let Some(limit) = max_runs {
+        match counter.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |current| {
+            if current >= limit {
+                None
+            } else {
+                Some(current + 1)
+            }
+        }) {
+            Ok(prev) => prev,
+            Err(_) => return Ok(None),
+        }
+    } else {
+        counter.fetch_add(1, Ordering::Relaxed)
+    };
+
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .context("system clock is before UNIX_EPOCH")?;
-    let seq = counter.fetch_add(1, Ordering::Relaxed);
     let dir_name = format!(
         "{}_{:09}_{}_{}_w{:02}",
         now.as_secs(),
@@ -324,7 +510,7 @@ fn next_run_directory(
         seq,
         worker_id
     );
-    Ok(base_run_dir.join(dir_name))
+    Ok(Some(base_run_dir.join(dir_name)))
 }
 
 fn load_diff_analysis_file_config(path: &Path) -> Result<DiffAnalysisFileConfig> {

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use riscv_instruction_types::RandomGenerationError;
 use thiserror::Error;
@@ -168,6 +169,14 @@ pub enum MemRangeError {
 pub enum ExecutionError {
     #[error("implementation {impl_name} does not support ISA base {isa_base}")]
     UnsupportedIsaBase { impl_name: String, isa_base: String },
+
+    #[error("execution failed for implementation {impl_name} with ISA base {isa_base}: {source}")]
+    ImplementationFailed {
+        impl_name: String,
+        isa_base: String,
+        #[source]
+        source: ImplExecutionError,
+    },
 }
 
 /// 正则表达式错误
@@ -279,6 +288,9 @@ pub enum ProcessError {
 
     #[error("process '{command}' failed with stderr: {stderr}")]
     ProcessFailed { command: String, stderr: String },
+
+    #[error("process '{command}' timed out after {timeout:?}")]
+    TimedOut { command: String, timeout: Duration },
 
     #[error("failed to create directory at {path}: {source}")]
     DirectoryCreationFailed {
