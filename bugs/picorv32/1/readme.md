@@ -1,7 +1,4 @@
-```asm
-li x11, 131038
-lw x25, 0(x11) # misaligned trap fires but x25 still updates
-```
+我提交了issue:https://github.com/YosysHQ/picorv32/issues/278
 
 ## Issue Draft (English)
 

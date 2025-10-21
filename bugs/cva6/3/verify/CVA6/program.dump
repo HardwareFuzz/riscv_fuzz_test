@@ -1,0 +1,136 @@
+
+/mnt/disk1/shared/git/riscv_fuzz_test_repo/riscv_fuzz_test/bugs/cva6/3/verify/CVA6/program.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text:
+
+0000000080000000 <_start>:
+    .section .text
+    .globl   _start
+
+_start:
+    la       t0, trap_handler
+    80000000:	00000297          	auipc	x5,0x0
+    80000004:	04c28293          	addi	x5,x5,76 # 8000004c <trap_handler>
+    csrw     mtvec, t0
+    80000008:	30529073          	csrrw	x0,mtvec,x5
+
+    csrr     t0, mstatus
+    8000000c:	300022f3          	csrrs	x5,mstatus,x0
+    li       t1, 0x00003000         # enable FPU (FS = 0b11)
+    80000010:	630d                	c.lui	x6,0x3
+    or       t0, t0, t1
+    80000012:	0062e2b3          	or	x5,x5,x6
+    csrw     mstatus, t0
+    80000016:	30029073          	csrrw	x0,mstatus,x5
+    csrw     fcsr, x0               # clear floating-point status
+    8000001a:	00301073          	csrrw	x0,fcsr,x0
+
+    j        user_code
+    8000001e:	a009                	c.j	80000020 <user_code>
+
+0000000080000020 <user_code>:
+
+user_code:
+li x2, 0x4000000000000000
+    80000020:	0010011b          	addiw	x2,x0,1
+    80000024:	117a                	c.slli	x2,0x3e
+fmv.d.x f19, x2
+    80000026:	f20109d3          	fmv.d.x	f19,x2
+li x2, 0xffffffffffff7e00
+    8000002a:	ffff8137          	lui	x2,0xffff8
+    8000002e:	e001011b          	addiw	x2,x2,-512 # ffffffffffff7e00 <fromhost+0xffffffff7fff6df8>
+fmv.d.x f21, x2
+    80000032:	f2010ad3          	fmv.d.x	f21,x2
+fsqrt.h f21, f19, rne
+    80000036:	5c098ad3          	fsqrt.h	f21,f19,rne
+
+000000008000003a <exit>:
+
+exit:
+    li       t0, 1                  # always report success (exit code 0)
+    8000003a:	4285                	c.li	x5,1
+    la       t1, tohost
+    8000003c:	00001317          	auipc	x6,0x1
+    80000040:	fc430313          	addi	x6,x6,-60 # 80001000 <tohost>
+    sd       t0, 0(t1)
+    80000044:	00533023          	sd	x5,0(x6)
+1:
+    j        1b
+    80000048:	a001                	c.j	80000048 <exit+0xe>
+    8000004a:	0001                	c.addi	x0,0
+
+000000008000004c <trap_handler>:
+
+    .align   2
+trap_handler:
+    csrr     t0, mepc               # offending PC
+    8000004c:	341022f3          	csrrs	x5,mepc,x0
+    csrr     t1, mcause             # trap cause
+    80000050:	34202373          	csrrs	x6,mcause,x0
+    slli     t5, t1, 1              # clear interrupt bit -> synchronous cause only
+    80000054:	00131f13          	slli	x30,x6,0x1
+    srli     t1, t5, 1
+    80000058:	001f5313          	srli	x6,x30,0x1
+
+    li       t2, 2                  # default length (compressed)
+    8000005c:	4389                	c.li	x7,2
+    li       t3, 2                  # illegal instruction -> mtval holds encoding
+    8000005e:	4e09                	c.li	x28,2
+    beq      t1, t3, use_mtval
+    80000060:	01c30b63          	beq	x6,x28,80000076 <use_mtval>
+    li       t3, 1                  # instruction access fault
+    80000064:	4e05                	c.li	x28,1
+    beq      t1, t3, update_mepc
+    80000066:	03c30263          	beq	x6,x28,8000008a <update_mepc>
+    li       t3, 12                 # instruction page fault
+    8000006a:	4e31                	c.li	x28,12
+    beq      t1, t3, update_mepc
+    8000006c:	01c30f63          	beq	x6,x28,8000008a <update_mepc>
+
+    lhu      t4, 0(t0)              # fetch lower half-word of instruction
+    80000070:	0002de83          	lhu	x29,0(x5)
+    j        decode_length
+    80000074:	a019                	c.j	8000007a <decode_length>
+
+0000000080000076 <use_mtval>:
+
+use_mtval:
+    csrr     t4, mtval              # mtval contains the faulting instruction
+    80000076:	34302ef3          	csrrs	x29,mtval,x0
+
+000000008000007a <decode_length>:
+
+decode_length:
+    andi     t4, t4, 3
+    8000007a:	003efe93          	andi	x29,x29,3
+    li       t3, 3
+    8000007e:	4e0d                	c.li	x28,3
+    bne      t4, t3, compressed_len
+    80000080:	01ce9463          	bne	x29,x28,80000088 <compressed_len>
+    li       t2, 4                  # standard 32-bit instruction
+    80000084:	4391                	c.li	x7,4
+    j        update_mepc
+    80000086:	a011                	c.j	8000008a <update_mepc>
+
+0000000080000088 <compressed_len>:
+
+compressed_len:
+    li       t2, 2                  # compressed instruction
+    80000088:	4389                	c.li	x7,2
+
+000000008000008a <update_mepc>:
+
+update_mepc:
+    add      t0, t0, t2             # skip offending instruction
+    8000008a:	929e                	c.add	x5,x7
+    csrw     mepc, t0
+    8000008c:	34129073          	csrrw	x0,mepc,x5
+    csrw     mcause, x0
+    80000090:	34201073          	csrrw	x0,mcause,x0
+    csrw     mtval, x0
+    80000094:	34301073          	csrrw	x0,mtval,x0
+    csrw     mip, x0
+    80000098:	34401073          	csrrw	x0,mip,x0
+    mret
+    8000009c:	30200073          	mret
