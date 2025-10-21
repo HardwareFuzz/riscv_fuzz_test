@@ -555,7 +555,7 @@ checksum = "7a2d987857b319362043e95f5353c0535c1f58eec5336fdfcf626430af7def58"
 [[package]]
 name = "riscv-instruction"
 version = "0.1.0"
-source = "git+https://github.com/canxin121/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
+source = "git+ssh://git@github.com/HardwareFuzz/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
 dependencies = [
  "enum-iterator",
  "rand",
@@ -568,7 +568,7 @@ dependencies = [
 [[package]]
 name = "riscv-instruction-macros"
 version = "0.1.0"
-source = "git+https://github.com/canxin121/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
+source = "git+ssh://git@github.com/HardwareFuzz/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -584,7 +584,7 @@ dependencies = [
 [[package]]
 name = "riscv-instruction-parser"
 version = "0.1.0"
-source = "git+https://github.com/canxin121/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
+source = "git+ssh://git@github.com/HardwareFuzz/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
 dependencies = [
  "chrono",
  "regex",
@@ -596,7 +596,7 @@ dependencies = [
 [[package]]
 name = "riscv-instruction-types"
 version = "0.1.0"
-source = "git+https://github.com/canxin121/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
+source = "git+ssh://git@github.com/HardwareFuzz/riscv-instruction-crates#f5bb43ddc521aa8c31d8ad281e6470240799eea4"
 dependencies = [
  "rand",
  "regex",

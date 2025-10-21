@@ -1,0 +1,399 @@
+{
+  "exceptions": [],
+  "register_changes": [
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 31
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 4611686018427387903
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x2",
+        "value": 2415919068
+      }
+    ],
+    [
+      {
+        "name": "x3",
+        "value": 0
+      }
+    ],
+    [],
+    [
+      {
+        "name": "x20",
+        "value": 0
+      }
+    ]
+  ],
+  "memory_changes": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "addr": 2415919068,
+        "value": 0
+      }
+    ],
+    []
+  ],
+  "contexts": [
+    {
+      "registers_before": {},
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 31
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 31
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 4611686018427387903
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 4611686018427387903
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0,
+        "x2": 2415919068
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x3": 0,
+        "x2": 2415919068,
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x3",
+            "value": 0
+          },
+          {
+            "name": "x2",
+            "value": 2415919068
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0,
+        "x2": 2415919068,
+        "x3": 0
+      },
+      "memory_before": {
+        "2415919068": 0
+      },
+      "register_context": {
+        "entries": [
+          {
+            "name": "x2",
+            "value": 2415919068
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    }
+  ],
+  "mem_range": [
+    2147491840,
+    2415919103
+  ],
+  "riscv_impl": "Spike",
+  "isa_base": "Rv64"
+}
