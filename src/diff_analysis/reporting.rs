@@ -263,14 +263,6 @@ pub(crate) fn write_replay_write_report(
     )
     .unwrap();
 
-    let tag = classify_write_removal(difference, impl_order, testcase);
-    let tag_text = if tag.is_known {
-        format!("已知 - {}", tag.name)
-    } else {
-        tag.name.to_string()
-    };
-    writeln!(&mut content, "- 标签：{}\n", tag_text).unwrap();
-
     writeln!(
         &mut content,
         "| 实现 | 指令 | 寄存器上文 | 内存上文 | 寄存器写入 | 内存写入 |\n|------|------|------------|------------|------------|----------|"
@@ -446,14 +438,7 @@ pub(crate) fn write_history_minimization_report(
         .find(|d| d.test_index == new_target_index)
     {
         let classification = describe_write_difference_pattern(&diff, impl_order);
-        let tag = classify_write_removal(&diff, impl_order, minimized_testcase);
-        let tag_text = if tag.is_known {
-            format!("已知 - {}", tag.name)
-        } else {
-            tag.name.to_string()
-        };
         writeln!(&mut content, "- 分类：{}\n", classification).unwrap();
-        writeln!(&mut content, "- 标签：{}\n", tag_text).unwrap();
         writeln!(
             &mut content,
             "| 实现 | 指令 | 寄存器上文 | 内存上文 | 寄存器写入 | 内存写入 |\n|------|------|------------|------------|------------|----------|"
@@ -532,14 +517,7 @@ pub(crate) fn write_history_candidate_report(
             )
             .unwrap();
             let classification = describe_write_difference_pattern(diff, impl_order);
-            let tag = classify_write_removal(diff, impl_order, testcase);
-            let tag_text = if tag.is_known {
-                format!("已知 - {}", tag.name)
-            } else {
-                tag.name.to_string()
-            };
             writeln!(&mut content, "- 分类：{}\n", classification).unwrap();
-            writeln!(&mut content, "- 标签：{}\n", tag_text).unwrap();
             writeln!(&mut content, "- {}\n", cause_detail).unwrap();
             writeln!(
                 &mut content,
