@@ -1,0 +1,3 @@
+This emulator compiled with JTAG Remote Bitbang client. To enable, use +jtag_rbb_enable=1.
+Listening on port 43031
+/mnt/disk1/shared/git/riscv_fuzz_test_repo/riscv_fuzz_test/bugs/cva6/2/verify/CVA6/program.elf *** SUCCESS *** (tohost = 0) after 405 cycles
