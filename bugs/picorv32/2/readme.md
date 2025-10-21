@@ -1,11 +1,4 @@
-```asm
-li x4, 131047
-sh x19, 0(x4) # misaligned trap fires but memory still changes
-and x19, x24, x18
-andi x17, x17, -1378
-li x4, 131046
-lb x17, 0(x4)
-```
+我提交了issue: https://github.com/YosysHQ/picorv32/issues/279
 
 ## Issue Draft (English)
 
