@@ -39,6 +39,7 @@ pub(crate) fn classify_write_removal(
             ("fdiv.h", "CVA6 FDIV_H BUG"),
             ("fdiv.s", "CVA6 FDIV_S BUG"),
             ("fsqrt.h", "CVA6 FSQRT_H BUG"),
+            ("fsqrt.s", "CVA6 FSQRT_S BUG"),
         ],
     ) {
         return tag;
