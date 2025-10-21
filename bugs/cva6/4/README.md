@@ -1,3 +1,4 @@
+我提交了issue：https://github.com/openhwgroup/cva6/issues/3124
 ## CVA6 `fdiv.h` NaN Canonicalization Bug
 
 This report captures a divergence where CVA6 produces a non-canonical NaN while Spike and Rocket both return the canonical half-precision NaN (`0xffffffffffff7e00`). The discrepancy appears when executing `fdiv.h f21, f22, f24, rup` with the registers initialized to:
