@@ -45,6 +45,14 @@ pub(crate) fn classify_write_removal(
         return tag;
     }
 
+    if let Some(tag) = classify_rocket_csr_uninit(diff, impl_order, testcase) {
+        return tag;
+    }
+
+    if let Some(tag) = classify_csr_difference(diff, impl_order, testcase) {
+        return tag;
+    }
+
     if is_cva6_fpu_to_integer_trace_mislogging(diff, impl_order) {
         return WriteRemovalTag {
             name: "CVA6 FPU-to-Integer Trace Mislogging",
@@ -322,6 +330,130 @@ fn classify_cva6_fp_value_mismatch(
 
     Some(WriteRemovalTag {
         name: tag_name,
+        is_known: true,
+    })
+}
+
+fn classify_rocket_csr_uninit(
+    diff: &WriteDifference,
+    impl_order: &[RiscVImpl],
+    testcase: &GeneratedTestCase,
+) -> Option<WriteRemovalTag> {
+    if !impl_order.contains(&RiscVImpl::Rocket) {
+        return None;
+    }
+
+    let instruction = instruction_for_diff(testcase, impl_order, diff.test_index)?;
+    let inst_lower = instruction.trim_start().to_ascii_lowercase();
+    if !inst_lower.starts_with("csr") {
+        return None;
+    }
+
+    if !memory_writes_identical(diff, impl_order) {
+        return None;
+    }
+
+    let mut baseline_regs = None;
+    let mut seen_non_rocket = false;
+    for impl_ref in impl_order {
+        let regs = diff
+            .register_changes
+            .get(impl_ref)
+            .cloned()
+            .unwrap_or_default();
+        if regs.is_empty() {
+            return None;
+        }
+        if *impl_ref == RiscVImpl::Rocket {
+            continue;
+        }
+        match &mut baseline_regs {
+            Some(existing) => {
+                if *existing != regs {
+                    return None;
+                }
+            }
+            None => baseline_regs = Some(regs),
+        }
+        seen_non_rocket = true;
+    }
+
+    if !seen_non_rocket {
+        return None;
+    }
+
+    let baseline_regs = baseline_regs?;
+    let rocket_regs = diff
+        .register_changes
+        .get(&RiscVImpl::Rocket)
+        .cloned()
+        .unwrap_or_default();
+
+    if rocket_regs.is_empty() || rocket_regs == baseline_regs {
+        return None;
+    }
+
+    for impl_ref in impl_order {
+        let regs = diff
+            .register_changes
+            .get(impl_ref)
+            .cloned()
+            .unwrap_or_default();
+        if *impl_ref == RiscVImpl::Rocket {
+            if regs == baseline_regs {
+                return None;
+            }
+        } else if regs != baseline_regs {
+            return None;
+        }
+    }
+
+    Some(WriteRemovalTag {
+        name: "ROCKET CSR UN INIT",
+        is_known: true,
+    })
+}
+
+fn classify_csr_difference(
+    diff: &WriteDifference,
+    impl_order: &[RiscVImpl],
+    testcase: &GeneratedTestCase,
+) -> Option<WriteRemovalTag> {
+    let instruction = instruction_for_diff(testcase, impl_order, diff.test_index)?;
+    let inst_lower = instruction.trim_start().to_ascii_lowercase();
+    if !inst_lower.starts_with("csr") {
+        return None;
+    }
+
+    let mut baseline_regs = None;
+    let mut has_difference = false;
+    let mut saw_writes = false;
+
+    for impl_ref in impl_order {
+        let regs = diff
+            .register_changes
+            .get(impl_ref)
+            .cloned()
+            .unwrap_or_default();
+        if !regs.is_empty() {
+            saw_writes = true;
+        }
+        match &baseline_regs {
+            Some(existing) => {
+                if *existing != regs {
+                    has_difference = true;
+                }
+            }
+            None => baseline_regs = Some(regs),
+        }
+    }
+
+    if !saw_writes || !has_difference {
+        return None;
+    }
+
+    Some(WriteRemovalTag {
+        name: "CSR DIFFERENCE",
         is_known: true,
     })
 }

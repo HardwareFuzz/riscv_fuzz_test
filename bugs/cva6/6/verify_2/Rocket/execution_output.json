@@ -1,0 +1,115 @@
+{
+  "exceptions": [
+    {
+      "user_instruction_index": 3,
+      "cause": "0x0000000000000005"
+    }
+  ],
+  "register_changes": [
+    [
+      {
+        "name": "x2",
+        "value": 2415919068
+      }
+    ],
+    [
+      {
+        "name": "x3",
+        "value": 0
+      }
+    ],
+    [],
+    []
+  ],
+  "memory_changes": [
+    [],
+    [],
+    [
+      {
+        "addr": 2415919068,
+        "value": 0
+      }
+    ],
+    []
+  ],
+  "contexts": [
+    {
+      "registers_before": {},
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x2": 2415919068
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x3": 0,
+        "x2": 2415919068
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x3",
+            "value": 0
+          },
+          {
+            "name": "x2",
+            "value": 2415919068
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x3": 0,
+        "x2": 2415919068
+      },
+      "memory_before": {
+        "2415919068": 0
+      },
+      "register_context": {
+        "entries": [
+          {
+            "name": "x2",
+            "value": 2415919068
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    }
+  ],
+  "mem_range": [
+    2147491840,
+    2415919103
+  ],
+  "riscv_impl": "Rocket",
+  "isa_base": "Rv64"
+}
