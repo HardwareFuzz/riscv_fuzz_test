@@ -1,0 +1,145 @@
+---
+config:
+  flowchart:
+    htmlLabels: false
+---
+flowchart TD
+    start((启动 diff 分析))
+    load_cfg["`加载 DiffAnalysisConfig
+• run_root 输出目录
+• testcase_config
+• impl_timeouts
+• 报告开关 emit_execution_output_json / emit_execution_report_md
+• max_iterations
+• history_min_test_threshold`"]
+    ensure_root["`创建/确认 run_root 目录`"]
+    collect_impls["`按配置收集 RISC-V 实现并保持执行顺序`"]
+    check_impls{实现列表为空?}
+    no_impl_error["`返回 DiffAnalysisError::TestInstructionCountMismatch
+详情：no RISC-V implementations available`"]
+    resolve_timeouts["`若提供 impl_timeouts 则保留引用，否则置 None`"]
+    gen_case["`generate_random_testcase(...)
+• 生成 init_insts/test_insts/mem_range
+• initial_testcase = testcase.clone()
+• testcase 用于后续迭代`"]
+    init_state["`初始化运行状态
+• iteration_index = 0
+• iterations_executed = 0
+• report_counters = {}
+• emit 标志来自配置`"]
+    iter0_dir["`iteration_directory(run_root, 0) → iter_000`"]
+    call_run_iter["`调用 run_iteration(...)
+• 将 testcase 序列写入 iter_xxx/testcase.json
+• 遍历实现执行指令流 (支持超时)
+• 为每个实现生成 execution_output.json / execution_report.md (取决于标志)
+• 收集 ExecutionContextOutput 映射`"]
+    post_iter["`缓存迭代结果
+• outputs 映射保持
+• iterations_executed += 1`"]
+    is_first_iter{当前 iteration_index == 0?}
+    verify_init["`verify_initialization(...)
+• 比对所有实现的初始化行为
+• 返回 SuccessSummary 或 InitializationMismatch`"]
+    init_fail_report["`write_initial_failure_report(...)
+• 写出 testcase、impl_order、mismatch 细节`"]
+    init_success_report["`write_initial_report(...)
+• 记录初始化成功摘要`"]
+    init_loops["`write_execution_state_report(iter_000/report_00_iter_summary.md)
+• exception_round = 0
+• write_round = 0`"]
+    iter_summary["`write_execution_state_report(当前 iteration)
+• 生成 report_00_iter_summary.md
+• 若 testcase.test_insts 为空 → 跳出当前循环`"]
+    detect_exc["`detect_unique_exceptions(...)
+• 聚合每个实现的异常 cause 列表
+• 对仅部分实现触发异常的指令生成 ExceptionDifference`"]
+    exc_found{存在 ExceptionDifference?}
+    exc_round_update["`exception_round += 1
+• 提取 differences.test_index 为 BTreeSet removal_indices
+• report_counters[iteration_index] 自增编号`"]
+    trim_exc["`克隆 testcase 并去除 removal_indices
+• 若测试指令被清空，后续退出异常循环`"]
+    write_exc_report["`write_exception_report(report_{:02}_exception_removal.md)
+• 保存裁剪前后 testcase
+• 记录差异及实现上下文`"]
+    update_case_exc["`将裁剪后的 testcase 覆盖当前状态`"]
+    check_limit_exc{迭代次数 ≥ max_iterations?}
+    limit_error["`返回 DiffAnalysisError::IterationLimitReached
+• 已生成的报告用于后续排查`"]
+    prepare_next_iter["`iteration_index += 1
+• iteration_dir = iter_{:03}
+• 确保迭代目录存在`"]
+    detect_writes["`detect_unique_writes(...)
+• canonicalize 寄存器/内存写入
+• 为出现差异的指令生成 WriteDifference`"]
+    write_diff_found{存在 WriteDifference?}
+    classify_diff["`classify_write_difference(...)
+• 构造写入重放 testcase：恢复寄存器/内存后执行目标指令
+• run_iteration 重放 & 写入 report_01_write_replay.md 或失败报告
+• detect_unique_writes 在重放结果上定位差异
+• 若未保留目标差异 → 认定 DependsOnHistory 并准备历史最小化`"]
+    write_round_update["`write_round += 1
+• 生成差异来源文案 (单指令 / 依赖历史)
+• 构造 diff_report (首个差异 + 原因)`"]
+    cause_history{差异原因 = DependsOnHistory?}
+    history_min["`minimize_history_write_difference(...)
+• 目标索引 > 0 且未触发 history_min_test_threshold
+• evaluate_history_candidate 二分搜索 start_index
+• 每个候选运行 run_iteration + 检测写入/异常差异
+• 写 report_01_history_candidate.md 或 report_00_history_min_error.md
+• finalize_history_minimization 产出最小化 testcase & execution 输出`"]
+    removal_strategy["`根据差异原因生成 removal_indices
+• SingleInstruction → 仅删除目标 test_index
+• DependsOnHistory → 删除 0..=target test_index`"]
+    trim_writes["`克隆 testcase 并去除 removal_indices
+• 若测试指令被清空，写入循环将结束`"]
+    write_write_report["`write_write_report(report_{:02}_write_removal.md)
+• 记录原/裁剪后 testcase
+• 汇总 diff_report`"]
+    update_case_write["`更新当前 testcase 为裁剪后的版本`"]
+    check_limit_write{迭代次数 ≥ max_iterations?}
+    final_summary["`write_final_summary(run_root/final_report.md)
+• 对比 initial 与 final testcase
+• 汇总 exception_round / write_round
+• 指出剩余差异和输出目录`"]
+    return_result(((返回 DiffAnalysisResult
+• initial_testcase
+• final_testcase
+• final_outputs
+• exception_removal_rounds
+• write_removal_rounds
+• output_root)))
+    error_end(((DiffAnalysisError)))
+
+    start --> load_cfg --> ensure_root --> collect_impls --> check_impls
+    check_impls -- 是 --> no_impl_error --> error_end
+    check_impls -- 否 --> resolve_timeouts --> gen_case --> init_state --> iter0_dir --> call_run_iter --> post_iter --> is_first_iter
+    is_first_iter -- 是 --> verify_init
+    verify_init -- 失败 --> init_fail_report --> error_end
+    verify_init -- 通过 --> init_success_report --> init_loops --> detect_exc
+    is_first_iter -- 否 --> iter_summary
+    iter_summary -- "异常阶段" --> detect_exc
+    iter_summary -- "写入阶段" --> detect_writes
+
+    detect_exc --> exc_found
+    exc_found -- 否 --> detect_writes
+    exc_found -- 是 --> exc_round_update --> trim_exc --> write_exc_report --> update_case_exc --> check_limit_exc
+    check_limit_exc -- 是 --> limit_error --> error_end
+    check_limit_exc -- 否 --> prepare_next_iter --> call_run_iter
+
+    detect_writes --> write_diff_found
+    write_diff_found -- 否 --> final_summary --> return_result
+    write_diff_found -- 是 --> classify_diff --> write_round_update --> cause_history
+    cause_history -- 是 --> history_min --> removal_strategy
+    cause_history -- 否 --> removal_strategy
+    removal_strategy --> trim_writes --> write_write_report --> update_case_write --> check_limit_write
+    check_limit_write -- 是 --> limit_error --> error_end
+    check_limit_write -- 否 --> prepare_next_iter
+
+    call_run_iter --> post_iter
+    post_iter --> is_first_iter
+
+    trim_exc -. "若 testcase 为空" .-> final_summary
+    trim_writes -. "若 testcase 为空" .-> final_summary
+
+    iter_summary -. "跳出循环" .-> final_summary
