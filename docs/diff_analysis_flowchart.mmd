@@ -1,0 +1,181 @@
+%% RISC-V fuzz diff analysis high-detail flow
+flowchart TD
+    %% ---------- 准备阶段 ----------
+    subgraph SETUP["阶段A：准备环境"]
+        direction TB
+        start@{ shape: circle, label: "调用 run_diff_analysis" }
+        start --> ensureDir@{ shape: rect, label: "创建运行目录\nfs::create_dir_all(run_root)" }
+        ensureDir --> buildImpl@{ shape: rect, label: "impl_order ← 收集所有 RiscVImpl" }
+        buildImpl --> emptyOrder@{ shape: diamond, label: "impl_order 为空？" }
+        emptyOrder -->|是| noImplStop@{ shape: dbl-circ, label: "返回 DiffAnalysisError::TestInstructionCountMismatch\n原因：没有实现可比较" }
+        emptyOrder -->|否| timeoutsCfg@{ shape: rect, label: "impl_timeouts ← 若配置为空则设为 None" }
+        timeoutsCfg --> genTest@{ shape: rect, label: "initial_testcase ← riscv_impls.generate_random_testcase(config.testcase_config)" }
+        genTest --> cloneTest@{ shape: rect, label: "testcase ← initial_testcase.clone()" }
+        cloneTest --> initState@{ shape: rect, label: "iteration_index ← 0\niterations_executed ← 0\nreport_counters ← 空映射" }
+        initState --> iterDir0@{ shape: rect, label: "iteration_dir ← run_root/iter_000" }
+    end
+
+    %% ---------- 首次执行 ----------
+    iterDir0 --> writeTC0
+    subgraph RUNITER0["阶段B：run_iteration 执行流程（首次）"]
+        direction TB
+        writeTC0@{ shape: rect, label: "写出 testcase.json → iteration_dir" }
+        writeTC0 --> callExecute0@{ shape: rect, label: "outputs ← riscv_impls.execute(testcase)" }
+        callExecute0 --> execFail0@{ shape: diamond, label: "执行失败？" }
+        execFail0 -->|是| execErr0@{ shape: dbl-circ, label: "返回 DiffAnalysisError::Execution\n附带底层实现错误" }
+        execFail0 -->|否| perImplDump0@{ shape: fork, label: "遍历 impl_order" }
+        perImplDump0 --> dumpJson0@{ shape: rect, label: "若 emit_json 为真：写 execution_output.json" }
+        dumpJson0 --> dumpMd0@{ shape: rect, label: "若 emit_markdown 为真：generate_execution_context_report → execution_report.md" }
+        dumpMd0 --> runIterDone0@{ shape: rounded, label: "返回 HashMap<RiscVImpl, ExecutionContextOutput>" }
+    end
+
+    runIterDone0 --> incIter0@{ shape: rect, label: "iterations_executed ← 1" }
+    incIter0 --> verifyInit@{ shape: subproc, label: "verify_initialization(impl_order, testcase, outputs)" }
+    verifyInit --> initOk@{ shape: diamond, label: "初始化一致？" }
+    initOk -->|否| writeInitFail@{ shape: rect, label: "写 report_xx_initial_failure.md\n包含不一致寄存器/内存上下文" }
+    writeInitFail --> initErrStop@{ shape: dbl-circ, label: "返回 DiffAnalysisError::InitializationMismatch" }
+    initOk -->|是| writeInitOk@{ shape: rect, label: "写 report_xx_initial.md，总结初始化成功\n记录 init_instruction_count" }
+    writeInitOk --> iterSummary0@{ shape: rect, label: "write_execution_state_report → report_00_iter_summary.md" }
+
+    %% ---------- 异常差异裁剪循环 ----------
+    iterSummary0 --> detectExc
+    subgraph EXLOOP["阶段C：异常差异裁剪循环"]
+        direction TB
+        detectExc@{ shape: rect, label: "differences ← detect_unique_exceptions(impl_order, testcase, outputs)" }
+        detectExc --> hasExc@{ shape: diamond, label: "differences 为空？" }
+        hasExc -->|是| exitExc@{ shape: rect, label: "无异常差异 → 跳出异常循环" }
+        hasExc -->|否| buildRemoval@{ shape: rect, label: "removal_indices ← 差异 test_index 集合\nexception_round ← exception_round + 1" }
+        buildRemoval --> writeExcReport@{ shape: rect, label: "写 report_xx_exception_removal.md\n展示裁剪前后测试、异常栈" }
+        writeExcReport --> trimTestcase@{ shape: rect, label: "testcase ← testcase.without_test_indices(removal_indices)" }
+        trimTestcase --> limitCheckExc@{ shape: diamond, label: "达到 max_iterations？" }
+        limitCheckExc -->|是| limitErrExc@{ shape: dbl-circ, label: "返回 DiffAnalysisError::IterationLimitReached" }
+        limitCheckExc -->|否| nextIterExc@{ shape: rect, label: "iteration_index += 1\niteration_dir ← run_root/iter_XXX" }
+        nextIterExc --> rerunExc
+        subgraph RUNITER_EX["调用 run_iteration（异常循环）"]
+            direction TB
+            rerunExc@{ shape: rect, label: "重复写 testcase.json & 执行实现" }
+            rerunExc --> execErrExc@{ shape: diamond, label: "执行失败？" }
+            execErrExc -->|是| execErrStopExc@{ shape: dbl-circ, label: "返回 DiffAnalysisError::Execution" }
+            execErrExc -->|否| postRunExc@{ shape: rounded, label: "得到新的 outputs" }
+        end
+        postRunExc --> incIterExc@{ shape: rect, label: "iterations_executed += 1" }
+        incIterExc --> writeSummaryExc@{ shape: rect, label: "write_execution_state_report → report_00_iter_summary.md" }
+        writeSummaryExc --> testEmptyExc@{ shape: diamond, label: "测试指令为空？" }
+        testEmptyExc -->|是| exitExcEmpty@{ shape: rect, label: "测试已耗尽 → 跳出异常循环" }
+        testEmptyExc -->|否| detectExc
+    end
+
+    exitExc --> beginWriteLoop
+    exitExcEmpty --> beginWriteLoop
+
+    %% ---------- 写入差异循环 ----------
+    subgraph WRITELOOP["阶段D：写入差异分析循环"]
+        direction TB
+        beginWriteLoop@{ shape: rect, label: "进入写入差异检测" }
+        beginWriteLoop --> detectWrite@{ shape: rect, label: "differences ← detect_unique_writes(impl_order, testcase, outputs)" }
+        detectWrite --> hasWrite@{ shape: diamond, label: "存在写入差异？" }
+        hasWrite -->|否| exitWrite@{ shape: rect, label: "无写入差异 → 结束写入循环" }
+        hasWrite -->|是| pickFirst@{ shape: rect, label: "first_difference ← differences.first()" }
+        pickFirst --> classify@{ shape: subproc, label: "cause ← classify_write_difference(first_difference, ...)" }
+
+        %% ---- classify_write_difference 细节 ----
+        classify --> buildReplay@{ shape: rect, label: "构建写入重放目录 write_replay_NNN" }
+        buildReplay --> buildReplayTC@{ shape: rect, label: "build_replay_testcase → 为每个实现生成\n(恢复内存)+(恢复寄存器)+原测试指令" }
+        buildReplayTC --> replayBuildFail@{ shape: diamond, label: "构建失败？" }
+        replayBuildFail -->|是| writeReplayFailBuild@{ shape: rect, label: "写 report_01_write_replay.md\n原因：构造失败" }
+        writeReplayFailBuild --> causeSingle1@{ shape: rect, label: "cause ← 单条指令引发" }
+        causeSingle1 --> postClassification@{ shape: rect, label: "返回 cause" }
+        replayBuildFail -->|否| runReplay0@{ shape: rect, label: "调用 run_iteration 执行重放测试" }
+        runReplay0 --> replayExecFail@{ shape: diamond, label: "重放执行失败？" }
+        replayExecFail -->|是| writeReplayFailExec@{ shape: rect, label: "写报告：执行失败" }
+        writeReplayFailExec --> causeSingle2@{ shape: rect, label: "cause ← 单条指令引发" }
+        causeSingle2 --> postClassification
+        runReplay0 -->|否| replaySummary@{ shape: rect, label: "write_execution_state_report → 重放 summary" }
+        replaySummary --> detectReplayWrite@{ shape: rect, label: "replay_differences ← detect_unique_writes" }
+        detectReplayWrite --> replayDiffCheck@{ shape: diamond, label: "首个差异索引匹配目标？" }
+        replayDiffCheck -->|否| replayMismatch@{ shape: rect, label: "写报告：首差异不在目标索引" }
+        replayMismatch --> causeSingle3@{ shape: rect, label: "cause ← 单条指令引发" }
+        causeSingle3 --> postClassification
+        replayDiffCheck -->|是| replayPersist@{ shape: diamond, label: "目标指令仍存在差异？" }
+        replayPersist -->|是| causeSingle4@{ shape: rect, label: "cause ← 单条指令引发" }
+        replayPersist -->|否| causeHistory@{ shape: rect, label: "cause ← 历史依赖差异" }
+        causeSingle4 --> captureReplayDiff@{ shape: rect, label: "差异快照 ← 使用目标重放差异" }
+        causeHistory --> captureReplayDiff
+        captureReplayDiff --> writeReplaySuccess@{ shape: rect, label: "写 report_01_write_replay.md\n记录 cause 及差异细节" }
+        writeReplaySuccess --> historyBranch@{ shape: diamond, label: "cause 为 历史依赖？" }
+        historyBranch -->|否| postClassification
+        historyBranch -->|是| minimizeHistory@{ shape: subproc, label: "最小化历史片段 minimize_history_write_difference" }
+
+        %% ---- minimize_history_write_difference 细节 ----
+        minimizeHistory --> historyPrecheck@{ shape: diamond, label: "目标索引为0 或 低于阈值？" }
+        historyPrecheck -->|是| historySkip@{ shape: rect, label: "无需最小化 → 提前结束" }
+        historySkip --> historyDone@{ shape: rect, label: "保留原差异快照" }
+        historyPrecheck -->|否| makeRoot@{ shape: rect, label: "创建 write_history_min_NNN 目录" }
+        makeRoot --> evalStart0@{ shape: rect, label: "evaluate_history_candidate(start=0)" }
+        evalStart0 --> statusStart@{ shape: diamond, label: "起始候选状态" }
+        statusStart -->|TargetNoDifference| historyError0@{ shape: rect, label: "写 report_00_history_min_error.md\n原因：目标差异缺失" }
+        historyError0 --> historyFailStop
+        statusStart -->|NonTargetDifference| historyError1@{ shape: rect, label: "起始候选出现其它写入差异" }
+        historyError1 --> historyFailStop
+        statusStart -->|NonTargetException| historyError2@{ shape: rect, label: "起始候选出现异常差异" }
+        historyError2 --> historyFailStop
+        statusStart -->|TargetExceptionMismatch| historyFinalize0@{ shape: rect, label: "停止缩减并生成最终报告" }
+        statusStart -->|TargetExceptionAll| historyFinalize0
+        historyFinalize0 --> historyFinalizeCall@{ shape: rect, label: "finalize_history_minimization → 产出final/testcase.json 等" }
+        historyFinalizeCall --> historyDone
+        statusStart -->|TargetHasDifference| binarySearch@{ shape: rect, label: "进入二分搜索确定最短起始索引" }
+        binarySearch --> evalMid@{ shape: rect, label: "对每个 mid：evaluate_history_candidate → 获取状态+差异快照" }
+        evalMid --> midStatus@{ shape: diamond, label: "候选状态" }
+        midStatus -->|TargetHasDifference| moveGood@{ shape: rect, label: "更新 best_start = mid\n记录 best_eval" }
+        midStatus -->|TargetExceptionMismatch| historyFinalize1@{ shape: rect, label: "调用 finalize_history_minimization" }
+        midStatus -->|TargetExceptionAll| historyFinalize1
+        midStatus -->|TargetNoDifference| moveBad@{ shape: rect, label: "bad = mid" }
+        midStatus -->|NonTargetDifference| extraDiffCheck@{ shape: diamond, label: "best_eval 存在差异？" }
+        extraDiffCheck -->|是| historyFinalize2@{ shape: rect, label: "finalize_history_minimization 使用 best_eval" }
+        extraDiffCheck -->|否| historyErrExtra@{ shape: rect, label: "报告：出现额外写入差异" }
+        historyErrExtra --> historyFailStop
+        midStatus -->|NonTargetException| extraExcCheck@{ shape: diamond, label: "best_eval 存在差异？" }
+        extraExcCheck -->|是| historyFinalize3@{ shape: rect, label: "finalize_history_minimization 使用 best_eval" }
+        extraExcCheck -->|否| historyErrExc@{ shape: rect, label: "报告：出现额外异常差异" }
+        historyErrExc --> historyFailStop
+        moveGood --> checkLoop@{ shape: diamond, label: "good+1 < bad ?" }
+        moveBad --> checkLoop
+        historyFinalize1 --> historyDone
+        historyFinalize2 --> historyDone
+        historyFinalize3 --> historyDone
+        checkLoop -->|是| evalMid
+        checkLoop -->|否| bestDiffCheck@{ shape: diamond, label: "best_eval 含目标差异？" }
+        bestDiffCheck -->|否| historyErrMissing@{ shape: rect, label: "无法保留目标差异 → 失败" }
+        historyErrMissing --> historyFailStop
+        bestDiffCheck -->|是| historyFinalizeEnd@{ shape: rect, label: "调用 finalize_history_minimization" }
+        historyFinalizeEnd --> historyDone
+        historyDone --> postClassification
+        historyFailStop@{ shape: dbl-circ, label: "返回 DiffAnalysisError::HistoryMinimizationFailure" }
+        postClassification@{ shape: rect, label: "classify_write_difference 返回 cause" }
+
+        postClassification --> removalRule@{ shape: diamond, label: "cause 为 单条指令？" }
+        removalRule -->|是| removeSingle@{ shape: rect, label: "removal_indices ← {first_difference.test_index}" }
+        removalRule -->|否| removeHistory@{ shape: rect, label: "removal_indices ← [0..=test_index]" }
+        removeSingle --> buildWriteReport@{ shape: rect, label: "写 report_xx_write_removal.md\n记录差异与判定原因" }
+        removeHistory --> buildWriteReport
+        buildWriteReport --> trimWrite@{ shape: rect, label: "testcase ← testcase.without_test_indices(removal_indices)" }
+        trimWrite --> limitCheckWrite@{ shape: diamond, label: "达到 max_iterations？" }
+        limitCheckWrite -->|是| limitErrWrite@{ shape: dbl-circ, label: "返回 DiffAnalysisError::IterationLimitReached" }
+        limitCheckWrite -->|否| nextIterWrite@{ shape: rect, label: "iteration_index += 1\niteration_dir ← run_root/iter_XXX" }
+        nextIterWrite --> rerunWrite@{ shape: rect, label: "调用 run_iteration 重新执行" }
+        rerunWrite --> execFailWrite@{ shape: diamond, label: "执行失败？" }
+        execFailWrite -->|是| execErrStopWrite@{ shape: dbl-circ, label: "返回 DiffAnalysisError::Execution" }
+        execFailWrite -->|否| outputsWrite@{ shape: rect, label: "更新 outputs，并记录 write_round += 1" }
+        outputsWrite --> writeSummaryWrite@{ shape: rect, label: "write_execution_state_report → report_00_iter_summary.md" }
+        writeSummaryWrite --> testEmptyWrite@{ shape: diamond, label: "测试指令为空？" }
+        testEmptyWrite -->|是| exitWriteEmpty@{ shape: rect, label: "跳出写入循环" }
+        testEmptyWrite -->|否| beginWriteLoop
+    end
+
+    exitWrite --> finalSummary
+    exitWriteEmpty --> finalSummary
+
+    %% ---------- 收尾 ----------
+    finalSummary@{ shape: rect, label: "write_final_summary → final_report.md\n统计异常/写入回合数，记录裁剪后测试" }
+    finalSummary --> buildResult@{ shape: rect, label: "组装 DiffAnalysisResult：\n- initial_testcase\n- final_testcase\n- final_outputs\n- exception_rounds/write_rounds\n- output_root" }
+    buildResult --> finish@{ shape: dbl-circ, label: "返回 Ok(DiffAnalysisResult)" }
