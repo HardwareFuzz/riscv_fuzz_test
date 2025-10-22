@@ -1,0 +1,51 @@
+flowchart TD
+    start(("run_diff_analysis 开始")) --> setup["创建运行目录，收集实现列表"]
+    setup --> emptyCheck{"存在实现？"}
+    emptyCheck -- 否 --> noImpl["错误：无实现可比较"]
+    emptyCheck -- 是 --> genTest["生成随机测试用例并克隆"]
+    genTest --> run0["run_iteration 执行所有实现
+并写出输出报告"]
+    run0 --> execFail{"执行失败？"}
+    execFail -- 是 --> execErr["错误：执行阶段失败"]
+    execFail -- 否 --> verifyInit["verify_initialization 校验初始化一致"]
+    verifyInit --> initOk{"初始化一致？"}
+    initOk -- 否 --> initErr["错误：初始化不一致"]
+    initOk -- 是 --> summary0["写 iteration summary 报告"]
+    summary0 --> exceptionLoop["循环：detect_unique_exceptions
+若发现差异 → 裁剪对应测试并重新执行 run_iteration"]
+    exceptionLoop --> exceptionExit{"异常差异仍存在？"}
+    exceptionExit -- 是 --> limitCheckExc{"超出迭代上限？"}
+    limitCheckExc -- 是 --> limitErr["错误：达到迭代上限"]
+    limitCheckExc -- 否 --> exceptionLoop
+    exceptionExit -- 否 --> writeLoop["循环：detect_unique_writes
+分类差异 → 单指令或历史依赖"]
+    writeLoop --> writeCase{"差异存在？"}
+    writeCase -- 否 --> finalSummary["write_final_summary 生成最终报告"]
+    writeCase -- 是 --> causeCheck{"历史依赖？"}
+    causeCheck -- 否 --> trimSingle["移除单条指令
+重新 run_iteration"]
+    causeCheck -- 是 --> histMin["执行写入重放与历史最小化
+可能生成更多报告"]
+    trimSingle --> rerunWrite["重新执行 run_iteration"]
+    histMin --> rerunWrite
+    rerunWrite --> rerunFail{"执行失败？"}
+    rerunFail -- 是 --> execErr
+    rerunFail -- 否 --> writeLoop
+    finalSummary --> finish["返回 DiffAnalysisResult"]
+
+    setup@{ shape: rect}
+    noImpl@{ shape: dbl-circ}
+    genTest@{ shape: rect}
+    run0@{ shape: rect}
+    execErr@{ shape: dbl-circ}
+    verifyInit@{ shape: rect}
+    initErr@{ shape: dbl-circ}
+    summary0@{ shape: rect}
+    exceptionLoop@{ shape: rect}
+    limitErr@{ shape: dbl-circ}
+    writeLoop@{ shape: rect}
+    finalSummary@{ shape: rect}
+    trimSingle@{ shape: rect}
+    histMin@{ shape: rect}
+    rerunWrite@{ shape: rect}
+    finish@{ shape: dbl-circ}
