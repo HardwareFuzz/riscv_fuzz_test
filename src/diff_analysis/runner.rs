@@ -100,67 +100,67 @@ pub fn run_diff_analysis(
     let mut write_round = 0usize;
 
     loop {
-        let differences = detect_unique_exceptions(&impl_order, &testcase, &outputs)?;
-        if differences.is_empty() {
-            break;
-        }
+        let exception_differences = detect_unique_exceptions(&impl_order, &testcase, &outputs)?;
+        if !exception_differences.is_empty() {
+            let removal_indices: BTreeSet<usize> = exception_differences
+                .iter()
+                .map(|diff| diff.test_index)
+                .collect();
+            exception_round += 1;
 
-        let removal_indices: BTreeSet<usize> =
-            differences.iter().map(|diff| diff.test_index).collect();
-        exception_round += 1;
+            let report_path = next_report_path(
+                &mut report_counters,
+                iteration_index,
+                &iteration_dir,
+                "exception_removal",
+            );
+            let previous_testcase = testcase.clone();
+            let trimmed_testcase = previous_testcase.without_test_indices(&removal_indices);
+            write_exception_report(
+                &report_path,
+                &previous_testcase,
+                &trimmed_testcase,
+                &exception_differences,
+                &impl_order,
+            )?;
+            testcase = trimmed_testcase;
 
-        let report_path = next_report_path(
-            &mut report_counters,
-            iteration_index,
-            &iteration_dir,
-            "exception_removal",
-        );
-        let previous_testcase = testcase.clone();
-        let trimmed_testcase = previous_testcase.without_test_indices(&removal_indices);
-        write_exception_report(
-            &report_path,
-            &previous_testcase,
-            &trimmed_testcase,
-            &differences,
-            &impl_order,
-        )?;
-        testcase = trimmed_testcase;
-
-        if let Some(limit) = config.max_iterations {
-            if iterations_executed >= limit {
-                return Err(DiffAnalysisError::IterationLimitReached(limit));
+            if let Some(limit) = config.max_iterations {
+                if iterations_executed >= limit {
+                    return Err(DiffAnalysisError::IterationLimitReached(limit));
+                }
             }
+            iteration_index += 1;
+            iteration_dir = iteration_directory(&config.run_root, iteration_index);
+            outputs = run_iteration(
+                riscv_impls,
+                &testcase,
+                &impl_order,
+                &iteration_dir,
+                impl_timeouts,
+                emit_json,
+                emit_markdown,
+            )?;
+            iterations_executed += 1;
+
+            let summary_path = iteration_summary_path(&iteration_dir);
+            write_execution_state_report(&summary_path, &testcase, &outputs, &impl_order)?;
+
+            if testcase
+                .test_insts
+                .values()
+                .next()
+                .map(|insts| insts.is_empty())
+                .unwrap_or(true)
+            {
+                break;
+            }
+
+            continue;
         }
-        iteration_index += 1;
-        iteration_dir = iteration_directory(&config.run_root, iteration_index);
-        outputs = run_iteration(
-            riscv_impls,
-            &testcase,
-            &impl_order,
-            &iteration_dir,
-            impl_timeouts,
-            emit_json,
-            emit_markdown,
-        )?;
-        iterations_executed += 1;
 
-        let summary_path = iteration_summary_path(&iteration_dir);
-        write_execution_state_report(&summary_path, &testcase, &outputs, &impl_order)?;
-
-        if testcase
-            .test_insts
-            .values()
-            .next()
-            .map(|insts| insts.is_empty())
-            .unwrap_or(true)
-        {
-            break;
-        }
-    }
-
-    loop {
-        let differences = detect_unique_writes(&impl_order, &testcase, &outputs)?;
-        let Some(first_difference) = differences.into_iter().next() else {
+        let write_differences = detect_unique_writes(&impl_order, &testcase, &outputs)?;
+        let Some(first_difference) = write_differences.into_iter().next() else {
             break;
         };
         let cause = classify_write_difference(
