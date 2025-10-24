@@ -1,0 +1,1026 @@
+
+/home/canxin/Git/riscv_fuzz_test/bugs/cva6/7/verify/Spike/program.elf:     file format elf64-littleriscv
+
+
+Disassembly of section .text.init:
+
+0000000080000000 <_start>:
+    .section .text
+    .globl  _start
+
+_start:
+    la      t0, trap_handler
+    80000000:	00001297          	auipc	x5,0x1
+    80000004:	83c28293          	addi	x5,x5,-1988 # 8000083c <trap_handler>
+    csrw    mtvec, t0
+    80000008:	30529073          	csrrw	x0,mtvec,x5
+
+    csrr    t0, mstatus
+    8000000c:	300022f3          	csrrs	x5,mstatus,x0
+    li      t1, 0x00003000       # set FS field to Dirty (0b11) so FP regs usable
+    80000010:	630d                	c.lui	x6,0x3
+    or      t0, t0, t1
+    80000012:	0062e2b3          	or	x5,x5,x6
+    csrw    mstatus, t0
+    80000016:	30029073          	csrrw	x0,mstatus,x5
+    csrw    fcsr, x0             # clear floating-point status
+    8000001a:	00301073          	csrrw	x0,fcsr,x0
+
+    j       user_code
+    8000001e:	a009                	c.j	80000020 <user_code>
+
+0000000080000020 <user_code>:
+
+user_code:
+li x16, 0x251f04bec09fb0d2
+    80000020:	00948837          	lui	x16,0x948
+    80000024:	c138081b          	addiw	x16,x16,-1005 # 947c13 <_start-0x7f6b83ed>
+    80000028:	083a                	c.slli	x16,0xe
+    8000002a:	ec180813          	addi	x16,x16,-319
+    8000002e:	0832                	c.slli	x16,0xc
+    80000030:	9fb80813          	addi	x16,x16,-1541
+    80000034:	0832                	c.slli	x16,0xc
+    80000036:	0d280813          	addi	x16,x16,210
+li x17, 0x318f1075164148aa
+    8000003a:	006328b7          	lui	x17,0x632
+    8000003e:	e218889b          	addiw	x17,x17,-479 # 631e21 <_start-0x7f9ce1df>
+    80000042:	08ba                	c.slli	x17,0xe
+    80000044:	a8b88893          	addi	x17,x17,-1397
+    80000048:	08b6                	c.slli	x17,0xd
+    8000004a:	41588893          	addi	x17,x17,1045
+    8000004e:	08b2                	c.slli	x17,0xc
+    80000050:	8aa88893          	addi	x17,x17,-1878
+li x18, 0x27cf19ef1fa87722
+    80000054:	0013e937          	lui	x18,0x13e
+    80000058:	78d9091b          	addiw	x18,x18,1933 # 13e78d <_start-0x7fec1873>
+    8000005c:	0932                	c.slli	x18,0xc
+    8000005e:	f7990913          	addi	x18,x18,-135
+    80000062:	0946                	c.slli	x18,0x11
+    80000064:	a8790913          	addi	x18,x18,-1401
+    80000068:	0932                	c.slli	x18,0xc
+    8000006a:	72290913          	addi	x18,x18,1826
+li x19, 0x26034feb2d14db3
+    8000006e:	000269b7          	lui	x19,0x26
+    80000072:	0359899b          	addiw	x19,x19,53 # 26035 <_start-0x7ffd9fcb>
+    80000076:	09c2                	c.slli	x19,0x10
+    80000078:	eb398993          	addi	x19,x19,-333
+    8000007c:	09b2                	c.slli	x19,0xc
+    8000007e:	d1598993          	addi	x19,x19,-747
+    80000082:	09b2                	c.slli	x19,0xc
+    80000084:	db398993          	addi	x19,x19,-589
+li x20, 0x8a2b59e5a5d4c372
+    80000088:	ffc51a37          	lui	x20,0xffc51
+    8000008c:	5ada0a1b          	addiw	x20,x20,1453 # ffffffffffc515ad <fromhost+0xffffffff7fc505a5>
+    80000090:	0a3e                	c.slli	x20,0xf
+    80000092:	969a0a13          	addi	x20,x20,-1687
+    80000096:	0a32                	c.slli	x20,0xc
+    80000098:	753a0a13          	addi	x20,x20,1875
+    8000009c:	0a3a                	c.slli	x20,0xe
+    8000009e:	372a0a13          	addi	x20,x20,882
+li x21, 0xb9407981c6e08521
+    800000a2:	ff728ab7          	lui	x21,0xff728
+    800000a6:	0f3a8a9b          	addiw	x21,x21,243 # ffffffffff7280f3 <fromhost+0xffffffff7f7270eb>
+    800000aa:	0ab2                	c.slli	x21,0xc
+    800000ac:	039a8a93          	addi	x21,x21,57
+    800000b0:	0ab2                	c.slli	x21,0xc
+    800000b2:	dc1a8a93          	addi	x21,x21,-575
+    800000b6:	0abe                	c.slli	x21,0xf
+    800000b8:	521a8a93          	addi	x21,x21,1313
+li x22, 0x3a8a507935f8c96
+    800000bc:	0003bb37          	lui	x22,0x3b
+    800000c0:	8a5b0b1b          	addiw	x22,x22,-1883 # 3a8a5 <_start-0x7ffc575b>
+    800000c4:	0b42                	c.slli	x22,0x10
+    800000c6:	793b0b13          	addi	x22,x22,1939
+    800000ca:	0b32                	c.slli	x22,0xc
+    800000cc:	5f9b0b13          	addi	x22,x22,1529
+    800000d0:	0b32                	c.slli	x22,0xc
+    800000d2:	c96b0b13          	addi	x22,x22,-874
+li x23, 0xd3451a2330f25cdd
+    800000d6:	ffe9abb7          	lui	x23,0xffe9a
+    800000da:	28db8b9b          	addiw	x23,x23,653 # ffffffffffe9a28d <fromhost+0xffffffff7fe99285>
+    800000de:	0bb6                	c.slli	x23,0xd
+    800000e0:	233b8b93          	addi	x23,x23,563
+    800000e4:	0bbe                	c.slli	x23,0xf
+    800000e6:	793b8b93          	addi	x23,x23,1939
+    800000ea:	0bb6                	c.slli	x23,0xd
+    800000ec:	cddb8b93          	addi	x23,x23,-803
+li x24, 0x40b540d5b9779fbb
+    800000f0:	0205bc37          	lui	x24,0x205b
+    800000f4:	a07c0c1b          	addiw	x24,x24,-1529 # 205aa07 <_start-0x7dfa55f9>
+    800000f8:	0c32                	c.slli	x24,0xc
+    800000fa:	addc0c13          	addi	x24,x24,-1315
+    800000fe:	0c32                	c.slli	x24,0xc
+    80000100:	bbdc0c13          	addi	x24,x24,-1091
+    80000104:	0c36                	c.slli	x24,0xd
+    80000106:	fbbc0c13          	addi	x24,x24,-69
+li x25, 0xf6b11121d6b47a0f
+    8000010a:	fff6bcb7          	lui	x25,0xfff6b
+    8000010e:	111c8c9b          	addiw	x25,x25,273 # fffffffffff6b111 <fromhost+0xffffffff7ff6a109>
+    80000112:	0cb6                	c.slli	x25,0xd
+    80000114:	43bc8c93          	addi	x25,x25,1083
+    80000118:	0cb2                	c.slli	x25,0xc
+    8000011a:	d69c8c93          	addi	x25,x25,-663
+    8000011e:	0cbe                	c.slli	x25,0xf
+    80000120:	a0fc8c93          	addi	x25,x25,-1521
+li x2, 0x4685f6523ff42e7f
+    80000124:	0008d137          	lui	x2,0x8d
+    80000128:	0bf1011b          	addiw	x2,x2,191 # 8d0bf <_start-0x7ff72f41>
+    8000012c:	0136                	c.slli	x2,0xd
+    8000012e:	94910113          	addi	x2,x2,-1719
+    80000132:	014a                	c.slli	x2,0x12
+    80000134:	f4310113          	addi	x2,x2,-189
+    80000138:	0132                	c.slli	x2,0xc
+    8000013a:	e7f10113          	addi	x2,x2,-385
+fmv.d.x f16, x2
+    8000013e:	f2010853          	fmv.d.x	f16,x2
+li x2, 0xe560c63c1dcbbbff
+    80000142:	ff958137          	lui	x2,0xff958
+    80000146:	3191011b          	addiw	x2,x2,793 # ffffffffff958319 <fromhost+0xffffffff7f957311>
+    8000014a:	0132                	c.slli	x2,0xc
+    8000014c:	f0710113          	addi	x2,x2,-249
+    80000150:	0132                	c.slli	x2,0xc
+    80000152:	72f10113          	addi	x2,x2,1839
+    80000156:	013a                	c.slli	x2,0xe
+    80000158:	bff10113          	addi	x2,x2,-1025
+fmv.d.x f17, x2
+    8000015c:	f20108d3          	fmv.d.x	f17,x2
+li x2, 0x7d68b7989cec1400
+    80000160:	03eb4137          	lui	x2,0x3eb4
+    80000164:	5bd1011b          	addiw	x2,x2,1469 # 3eb45bd <_start-0x7c14ba43>
+    80000168:	0136                	c.slli	x2,0xd
+    8000016a:	89d10113          	addi	x2,x2,-1891
+    8000016e:	0132                	c.slli	x2,0xc
+    80000170:	ec110113          	addi	x2,x2,-319
+    80000174:	0132                	c.slli	x2,0xc
+    80000176:	40010113          	addi	x2,x2,1024
+fmv.d.x f18, x2
+    8000017a:	f2010953          	fmv.d.x	f18,x2
+li x2, 0xbda9dfa5a2da9e93
+    8000017e:	fded5137          	lui	x2,0xfded5
+    80000182:	efd1011b          	addiw	x2,x2,-259 # fffffffffded4efd <fromhost+0xffffffff7ded3ef5>
+    80000186:	0132                	c.slli	x2,0xc
+    80000188:	2d110113          	addi	x2,x2,721
+    8000018c:	0132                	c.slli	x2,0xc
+    8000018e:	6d510113          	addi	x2,x2,1749
+    80000192:	0136                	c.slli	x2,0xd
+    80000194:	e9310113          	addi	x2,x2,-365
+fmv.d.x f19, x2
+    80000198:	f20109d3          	fmv.d.x	f19,x2
+li x2, 0xfd5628e0aebee33e
+    8000019c:	ffeab137          	lui	x2,0xffeab
+    800001a0:	1471011b          	addiw	x2,x2,327 # ffffffffffeab147 <fromhost+0xffffffff7feaa13f>
+    800001a4:	0132                	c.slli	x2,0xc
+    800001a6:	05710113          	addi	x2,x2,87
+    800001aa:	0132                	c.slli	x2,0xc
+    800001ac:	5f710113          	addi	x2,x2,1527
+    800001b0:	0136                	c.slli	x2,0xd
+    800001b2:	33e10113          	addi	x2,x2,830
+fmv.d.x f20, x2
+    800001b6:	f2010a53          	fmv.d.x	f20,x2
+li x2, 0x406a941c8ba9b90f
+    800001ba:	00102137          	lui	x2,0x102
+    800001be:	aa51011b          	addiw	x2,x2,-1371 # 101aa5 <_start-0x7fefe55b>
+    800001c2:	0142                	c.slli	x2,0x10
+    800001c4:	72310113          	addi	x2,x2,1827
+    800001c8:	0132                	c.slli	x2,0xc
+    800001ca:	ea710113          	addi	x2,x2,-345
+    800001ce:	013a                	c.slli	x2,0xe
+    800001d0:	90f10113          	addi	x2,x2,-1777
+fmv.d.x f21, x2
+    800001d4:	f2010ad3          	fmv.d.x	f21,x2
+li x2, 0x3841698c159619c4
+    800001d8:	00708137          	lui	x2,0x708
+    800001dc:	2d31011b          	addiw	x2,x2,723 # 7082d3 <_start-0x7f8f7d2d>
+    800001e0:	013a                	c.slli	x2,0xe
+    800001e2:	60b10113          	addi	x2,x2,1547
+    800001e6:	0132                	c.slli	x2,0xc
+    800001e8:	cb110113          	addi	x2,x2,-847
+    800001ec:	0136                	c.slli	x2,0xd
+    800001ee:	9c410113          	addi	x2,x2,-1596
+fmv.d.x f22, x2
+    800001f2:	f2010b53          	fmv.d.x	f22,x2
+li x2, 0xd45c117863eba64e
+    800001f6:	ffa8c137          	lui	x2,0xffa8c
+    800001fa:	8231011b          	addiw	x2,x2,-2013 # ffffffffffa8b823 <fromhost+0xffffffff7fa8a81b>
+    800001fe:	0136                	c.slli	x2,0xd
+    80000200:	e1910113          	addi	x2,x2,-487
+    80000204:	0136                	c.slli	x2,0xd
+    80000206:	f5d10113          	addi	x2,x2,-163
+    8000020a:	0136                	c.slli	x2,0xd
+    8000020c:	64e10113          	addi	x2,x2,1614
+fmv.d.x f23, x2
+    80000210:	f2010bd3          	fmv.d.x	f23,x2
+li x2, 0x2a4cda9ec5380ad4
+    80000214:	01526137          	lui	x2,0x1526
+    80000218:	6d51011b          	addiw	x2,x2,1749 # 15266d5 <_start-0x7ead992b>
+    8000021c:	0136                	c.slli	x2,0xd
+    8000021e:	ec510113          	addi	x2,x2,-315
+    80000222:	0132                	c.slli	x2,0xc
+    80000224:	38110113          	addi	x2,x2,897
+    80000228:	0132                	c.slli	x2,0xc
+    8000022a:	ad410113          	addi	x2,x2,-1324
+fmv.d.x f24, x2
+    8000022e:	f2010c53          	fmv.d.x	f24,x2
+li x2, 0xfffa505182bf94a
+    80000232:	0fffa137          	lui	x2,0xfffa
+    80000236:	5051011b          	addiw	x2,x2,1285 # fffa505 <_start-0x70005afb>
+    8000023a:	013a                	c.slli	x2,0xe
+    8000023c:	60b10113          	addi	x2,x2,1547
+    80000240:	014a                	c.slli	x2,0x12
+    80000242:	94a10113          	addi	x2,x2,-1718
+fmv.d.x f25, x2
+    80000246:	f2010cd3          	fmv.d.x	f25,x2
+li x3, 0x8fffffb8
+    8000024a:	0090019b          	addiw	x3,x0,9
+    8000024e:	01f2                	c.slli	x3,0x1c
+    80000250:	fb818193          	addi	x3,x3,-72
+li x4, 0xb1f88bcd088e508d
+    80000254:	fb1f9237          	lui	x4,0xfb1f9
+    80000258:	8bd2021b          	addiw	x4,x4,-1859 # fffffffffb1f88bd <fromhost+0xffffffff7b1f78b5>
+    8000025c:	0232                	c.slli	x4,0xc
+    8000025e:	d0920213          	addi	x4,x4,-759 # fffffffffffffd09 <fromhost+0xffffffff7fffed01>
+    80000262:	0232                	c.slli	x4,0xc
+    80000264:	8e520213          	addi	x4,x4,-1819 # fffffffffffff8e5 <fromhost+0xffffffff7fffe8dd>
+    80000268:	0232                	c.slli	x4,0xc
+    8000026a:	08d20213          	addi	x4,x4,141 # 8d <_start-0x7fffff73>
+sd x4, 0(x3)
+    8000026e:	0041b023          	sd	x4,0(x3)
+li x4, 0x117f534f175841
+    80000272:	0117f237          	lui	x4,0x117f
+    80000276:	5352021b          	addiw	x4,x4,1333 # 117f535 <_start-0x7ee80acb>
+    8000027a:	023e                	c.slli	x4,0xf
+    8000027c:	8bb20213          	addi	x4,x4,-1861 # fffffffffffff8bb <fromhost+0xffffffff7fffe8b3>
+    80000280:	0236                	c.slli	x4,0xd
+    80000282:	84120213          	addi	x4,x4,-1983 # fffffffffffff841 <fromhost+0xffffffff7fffe839>
+sd x4, 8(x3)
+    80000286:	0041b423          	sd	x4,8(x3)
+li x4, 0xf6313544d9aed892
+    8000028a:	ffd8c237          	lui	x4,0xffd8c
+    8000028e:	4d52021b          	addiw	x4,x4,1237 # ffffffffffd8c4d5 <fromhost+0xffffffff7fd8b4cd>
+    80000292:	0236                	c.slli	x4,0xd
+    80000294:	26d20213          	addi	x4,x4,621 # 26d <_start-0x7ffffd93>
+    80000298:	0232                	c.slli	x4,0xc
+    8000029a:	d7720213          	addi	x4,x4,-649 # fffffffffffffd77 <fromhost+0xffffffff7fffed6f>
+    8000029e:	0236                	c.slli	x4,0xd
+    800002a0:	89220213          	addi	x4,x4,-1902 # fffffffffffff892 <fromhost+0xffffffff7fffe88a>
+sd x4, 16(x3)
+    800002a4:	0041b823          	sd	x4,16(x3)
+li x4, 0x92f57033d50652f9
+    800002a8:	f92f5237          	lui	x4,0xf92f5
+    800002ac:	7032021b          	addiw	x4,x4,1795 # fffffffff92f5703 <fromhost+0xffffffff792f46fb>
+    800002b0:	0232                	c.slli	x4,0xc
+    800002b2:	3d520213          	addi	x4,x4,981 # 3d5 <_start-0x7ffffc2b>
+    800002b6:	0232                	c.slli	x4,0xc
+    800002b8:	06520213          	addi	x4,x4,101 # 65 <_start-0x7fffff9b>
+    800002bc:	0232                	c.slli	x4,0xc
+    800002be:	2f920213          	addi	x4,x4,761 # 2f9 <_start-0x7ffffd07>
+sd x4, 24(x3)
+    800002c2:	0041bc23          	sd	x4,24(x3)
+li x4, 0x6cc027978836ba0
+    800002c6:	000da237          	lui	x4,0xda
+    800002ca:	8052021b          	addiw	x4,x4,-2043 # d9805 <_start-0x7ff267fb>
+    800002ce:	023e                	c.slli	x4,0xf
+    800002d0:	97920213          	addi	x4,x4,-1671 # fffffffffffff979 <fromhost+0xffffffff7fffe971>
+    800002d4:	0232                	c.slli	x4,0xc
+    800002d6:	83720213          	addi	x4,x4,-1993 # fffffffffffff837 <fromhost+0xffffffff7fffe82f>
+    800002da:	0232                	c.slli	x4,0xc
+    800002dc:	ba020213          	addi	x4,x4,-1120 # fffffffffffffba0 <fromhost+0xffffffff7fffeb98>
+sd x4, 32(x3)
+    800002e0:	0241b023          	sd	x4,32(x3)
+li x4, 0xc08009b140baf211
+    800002e4:	fc080237          	lui	x4,0xfc080
+    800002e8:	09b2021b          	addiw	x4,x4,155 # fffffffffc08009b <fromhost+0xffffffff7c07f093>
+    800002ec:	0232                	c.slli	x4,0xc
+    800002ee:	14120213          	addi	x4,x4,321 # 141 <_start-0x7ffffebf>
+    800002f2:	0232                	c.slli	x4,0xc
+    800002f4:	baf20213          	addi	x4,x4,-1105 # fffffffffffffbaf <fromhost+0xffffffff7fffeba7>
+    800002f8:	0232                	c.slli	x4,0xc
+    800002fa:	21120213          	addi	x4,x4,529 # 211 <_start-0x7ffffdef>
+sd x4, 40(x3)
+    800002fe:	0241b423          	sd	x4,40(x3)
+li x4, 0x9bd665adddc9ee74
+    80000302:	fcdeb237          	lui	x4,0xfcdeb
+    80000306:	32d2021b          	addiw	x4,x4,813 # fffffffffcdeb32d <fromhost+0xffffffff7cdea325>
+    8000030a:	0232                	c.slli	x4,0xc
+    8000030c:	6ef20213          	addi	x4,x4,1775 # 6ef <_start-0x7ffff911>
+    80000310:	0236                	c.slli	x4,0xd
+    80000312:	c9f20213          	addi	x4,x4,-865 # fffffffffffffc9f <fromhost+0xffffffff7fffec97>
+    80000316:	0232                	c.slli	x4,0xc
+    80000318:	e7420213          	addi	x4,x4,-396 # fffffffffffffe74 <fromhost+0xffffffff7fffee6c>
+sd x4, 48(x3)
+    8000031c:	0241b823          	sd	x4,48(x3)
+li x4, 0x5e0caea85e2a3845
+    80000320:	002f0237          	lui	x4,0x2f0
+    80000324:	6572021b          	addiw	x4,x4,1623 # 2f0657 <_start-0x7fd0f9a9>
+    80000328:	0232                	c.slli	x4,0xc
+    8000032a:	54320213          	addi	x4,x4,1347 # 543 <_start-0x7ffffabd>
+    8000032e:	023e                	c.slli	x4,0xf
+    80000330:	8a920213          	addi	x4,x4,-1879 # fffffffffffff8a9 <fromhost+0xffffffff7fffe8a1>
+    80000334:	023a                	c.slli	x4,0xe
+    80000336:	84520213          	addi	x4,x4,-1979 # fffffffffffff845 <fromhost+0xffffffff7fffe83d>
+sd x4, 56(x3)
+    8000033a:	0241bc23          	sd	x4,56(x3)
+li x2, 0
+    8000033e:	4101                	c.li	x2,0
+li x3, 0
+    80000340:	4181                	c.li	x3,0
+li x4, 0
+    80000342:	4201                	c.li	x4,0
+li x2, 0x8fffffb8
+    80000344:	0090011b          	addiw	x2,x0,9
+    80000348:	0172                	c.slli	x2,0x1c
+    8000034a:	fb810113          	addi	x2,x2,-72
+li x3, 0xffffffffffffff8d
+    8000034e:	f8d00193          	addi	x3,x0,-115
+sb x3, 0(x2)
+    80000352:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffb9
+    80000356:	0090011b          	addiw	x2,x0,9
+    8000035a:	0172                	c.slli	x2,0x1c
+    8000035c:	fb910113          	addi	x2,x2,-71
+li x3, 0x50
+    80000360:	05000193          	addi	x3,x0,80
+sb x3, 0(x2)
+    80000364:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffba
+    80000368:	0090011b          	addiw	x2,x0,9
+    8000036c:	0172                	c.slli	x2,0x1c
+    8000036e:	fba10113          	addi	x2,x2,-70
+li x3, 0xffffffffffffff8e
+    80000372:	f8e00193          	addi	x3,x0,-114
+sb x3, 0(x2)
+    80000376:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffbb
+    8000037a:	0090011b          	addiw	x2,x0,9
+    8000037e:	0172                	c.slli	x2,0x1c
+    80000380:	fbb10113          	addi	x2,x2,-69
+li x3, 0x8
+    80000384:	41a1                	c.li	x3,8
+sb x3, 0(x2)
+    80000386:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffbc
+    8000038a:	0090011b          	addiw	x2,x0,9
+    8000038e:	0172                	c.slli	x2,0x1c
+    80000390:	fbc10113          	addi	x2,x2,-68
+li x3, 0xffffffffffffffcd
+    80000394:	fcd00193          	addi	x3,x0,-51
+sb x3, 0(x2)
+    80000398:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffbd
+    8000039c:	0090011b          	addiw	x2,x0,9
+    800003a0:	0172                	c.slli	x2,0x1c
+    800003a2:	fbd10113          	addi	x2,x2,-67
+li x3, 0xffffffffffffff8b
+    800003a6:	f8b00193          	addi	x3,x0,-117
+sb x3, 0(x2)
+    800003aa:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffbe
+    800003ae:	0090011b          	addiw	x2,x0,9
+    800003b2:	0172                	c.slli	x2,0x1c
+    800003b4:	fbe10113          	addi	x2,x2,-66
+li x3, 0xfffffffffffffff8
+    800003b8:	51e1                	c.li	x3,-8
+sb x3, 0(x2)
+    800003ba:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffbf
+    800003be:	0090011b          	addiw	x2,x0,9
+    800003c2:	0172                	c.slli	x2,0x1c
+    800003c4:	fbf10113          	addi	x2,x2,-65
+li x3, 0xffffffffffffffb1
+    800003c8:	fb100193          	addi	x3,x0,-79
+sb x3, 0(x2)
+    800003cc:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc0
+    800003d0:	0090011b          	addiw	x2,x0,9
+    800003d4:	0172                	c.slli	x2,0x1c
+    800003d6:	7139                	c.addi16sp	x2,-64
+li x3, 0x41
+    800003d8:	04100193          	addi	x3,x0,65
+sb x3, 0(x2)
+    800003dc:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc1
+    800003e0:	0090011b          	addiw	x2,x0,9
+    800003e4:	0172                	c.slli	x2,0x1c
+    800003e6:	fc110113          	addi	x2,x2,-63
+li x3, 0x58
+    800003ea:	05800193          	addi	x3,x0,88
+sb x3, 0(x2)
+    800003ee:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc2
+    800003f2:	0090011b          	addiw	x2,x0,9
+    800003f6:	0172                	c.slli	x2,0x1c
+    800003f8:	fc210113          	addi	x2,x2,-62
+li x3, 0x0
+    800003fc:	4181                	c.li	x3,0
+sb x3, 0(x2)
+    800003fe:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc3
+    80000402:	0090011b          	addiw	x2,x0,9
+    80000406:	0172                	c.slli	x2,0x1c
+    80000408:	fc310113          	addi	x2,x2,-61
+li x3, 0x0
+    8000040c:	4181                	c.li	x3,0
+sb x3, 0(x2)
+    8000040e:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc4
+    80000412:	0090011b          	addiw	x2,x0,9
+    80000416:	0172                	c.slli	x2,0x1c
+    80000418:	fc410113          	addi	x2,x2,-60
+li x3, 0x53
+    8000041c:	05300193          	addi	x3,x0,83
+sb x3, 0(x2)
+    80000420:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc5
+    80000424:	0090011b          	addiw	x2,x0,9
+    80000428:	0172                	c.slli	x2,0x1c
+    8000042a:	fc510113          	addi	x2,x2,-59
+li x3, 0x7f
+    8000042e:	07f00193          	addi	x3,x0,127
+sb x3, 0(x2)
+    80000432:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc6
+    80000436:	0090011b          	addiw	x2,x0,9
+    8000043a:	0172                	c.slli	x2,0x1c
+    8000043c:	fc610113          	addi	x2,x2,-58
+li x3, 0x11
+    80000440:	41c5                	c.li	x3,17
+sb x3, 0(x2)
+    80000442:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc7
+    80000446:	0090011b          	addiw	x2,x0,9
+    8000044a:	0172                	c.slli	x2,0x1c
+    8000044c:	fc710113          	addi	x2,x2,-57
+li x3, 0x0
+    80000450:	4181                	c.li	x3,0
+sb x3, 0(x2)
+    80000452:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc8
+    80000456:	0090011b          	addiw	x2,x0,9
+    8000045a:	0172                	c.slli	x2,0x1c
+    8000045c:	fc810113          	addi	x2,x2,-56
+li x3, 0xffffffffffffff92
+    80000460:	f9200193          	addi	x3,x0,-110
+sb x3, 0(x2)
+    80000464:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffc9
+    80000468:	0090011b          	addiw	x2,x0,9
+    8000046c:	0172                	c.slli	x2,0x1c
+    8000046e:	fc910113          	addi	x2,x2,-55
+li x3, 0xffffffffffffffd8
+    80000472:	fd800193          	addi	x3,x0,-40
+sb x3, 0(x2)
+    80000476:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffca
+    8000047a:	0090011b          	addiw	x2,x0,9
+    8000047e:	0172                	c.slli	x2,0x1c
+    80000480:	fca10113          	addi	x2,x2,-54
+li x3, 0xffffffffffffffae
+    80000484:	fae00193          	addi	x3,x0,-82
+sb x3, 0(x2)
+    80000488:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffcb
+    8000048c:	0090011b          	addiw	x2,x0,9
+    80000490:	0172                	c.slli	x2,0x1c
+    80000492:	fcb10113          	addi	x2,x2,-53
+li x3, 0xffffffffffffffd9
+    80000496:	fd900193          	addi	x3,x0,-39
+sb x3, 0(x2)
+    8000049a:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffcc
+    8000049e:	0090011b          	addiw	x2,x0,9
+    800004a2:	0172                	c.slli	x2,0x1c
+    800004a4:	fcc10113          	addi	x2,x2,-52
+li x3, 0x44
+    800004a8:	04400193          	addi	x3,x0,68
+sb x3, 0(x2)
+    800004ac:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffcd
+    800004b0:	0090011b          	addiw	x2,x0,9
+    800004b4:	0172                	c.slli	x2,0x1c
+    800004b6:	fcd10113          	addi	x2,x2,-51
+li x3, 0x35
+    800004ba:	03500193          	addi	x3,x0,53
+sb x3, 0(x2)
+    800004be:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffce
+    800004c2:	0090011b          	addiw	x2,x0,9
+    800004c6:	0172                	c.slli	x2,0x1c
+    800004c8:	fce10113          	addi	x2,x2,-50
+li x3, 0x31
+    800004cc:	03100193          	addi	x3,x0,49
+sb x3, 0(x2)
+    800004d0:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffcf
+    800004d4:	0090011b          	addiw	x2,x0,9
+    800004d8:	0172                	c.slli	x2,0x1c
+    800004da:	fcf10113          	addi	x2,x2,-49
+li x3, 0x0
+    800004de:	4181                	c.li	x3,0
+sb x3, 0(x2)
+    800004e0:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd0
+    800004e4:	0090011b          	addiw	x2,x0,9
+    800004e8:	0172                	c.slli	x2,0x1c
+    800004ea:	7179                	c.addi16sp	x2,-48
+li x3, 0xfffffffffffffff9
+    800004ec:	51e5                	c.li	x3,-7
+sb x3, 0(x2)
+    800004ee:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd1
+    800004f2:	0090011b          	addiw	x2,x0,9
+    800004f6:	0172                	c.slli	x2,0x1c
+    800004f8:	fd110113          	addi	x2,x2,-47
+li x3, 0x52
+    800004fc:	05200193          	addi	x3,x0,82
+sb x3, 0(x2)
+    80000500:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd2
+    80000504:	0090011b          	addiw	x2,x0,9
+    80000508:	0172                	c.slli	x2,0x1c
+    8000050a:	fd210113          	addi	x2,x2,-46
+li x3, 0x6
+    8000050e:	4199                	c.li	x3,6
+sb x3, 0(x2)
+    80000510:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd3
+    80000514:	0090011b          	addiw	x2,x0,9
+    80000518:	0172                	c.slli	x2,0x1c
+    8000051a:	fd310113          	addi	x2,x2,-45
+li x3, 0xffffffffffffffd5
+    8000051e:	fd500193          	addi	x3,x0,-43
+sb x3, 0(x2)
+    80000522:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd4
+    80000526:	0090011b          	addiw	x2,x0,9
+    8000052a:	0172                	c.slli	x2,0x1c
+    8000052c:	fd410113          	addi	x2,x2,-44
+li x3, 0x33
+    80000530:	03300193          	addi	x3,x0,51
+sb x3, 0(x2)
+    80000534:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd5
+    80000538:	0090011b          	addiw	x2,x0,9
+    8000053c:	0172                	c.slli	x2,0x1c
+    8000053e:	fd510113          	addi	x2,x2,-43
+li x3, 0x70
+    80000542:	07000193          	addi	x3,x0,112
+sb x3, 0(x2)
+    80000546:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd6
+    8000054a:	0090011b          	addiw	x2,x0,9
+    8000054e:	0172                	c.slli	x2,0x1c
+    80000550:	fd610113          	addi	x2,x2,-42
+li x3, 0xfffffffffffffff5
+    80000554:	51d5                	c.li	x3,-11
+sb x3, 0(x2)
+    80000556:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd7
+    8000055a:	0090011b          	addiw	x2,x0,9
+    8000055e:	0172                	c.slli	x2,0x1c
+    80000560:	fd710113          	addi	x2,x2,-41
+li x3, 0xffffffffffffff92
+    80000564:	f9200193          	addi	x3,x0,-110
+sb x3, 0(x2)
+    80000568:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd8
+    8000056c:	0090011b          	addiw	x2,x0,9
+    80000570:	0172                	c.slli	x2,0x1c
+    80000572:	fd810113          	addi	x2,x2,-40
+li x3, 0xffffffffffffffa0
+    80000576:	fa000193          	addi	x3,x0,-96
+sb x3, 0(x2)
+    8000057a:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffd9
+    8000057e:	0090011b          	addiw	x2,x0,9
+    80000582:	0172                	c.slli	x2,0x1c
+    80000584:	fd910113          	addi	x2,x2,-39
+li x3, 0x6b
+    80000588:	06b00193          	addi	x3,x0,107
+sb x3, 0(x2)
+    8000058c:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffda
+    80000590:	0090011b          	addiw	x2,x0,9
+    80000594:	0172                	c.slli	x2,0x1c
+    80000596:	fda10113          	addi	x2,x2,-38
+li x3, 0xffffffffffffff83
+    8000059a:	f8300193          	addi	x3,x0,-125
+sb x3, 0(x2)
+    8000059e:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffdb
+    800005a2:	0090011b          	addiw	x2,x0,9
+    800005a6:	0172                	c.slli	x2,0x1c
+    800005a8:	fdb10113          	addi	x2,x2,-37
+li x3, 0x78
+    800005ac:	07800193          	addi	x3,x0,120
+sb x3, 0(x2)
+    800005b0:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffdc
+    800005b4:	0090011b          	addiw	x2,x0,9
+    800005b8:	0172                	c.slli	x2,0x1c
+    800005ba:	fdc10113          	addi	x2,x2,-36
+li x3, 0xffffffffffffffff
+    800005be:	51fd                	c.li	x3,-1
+sb x3, 0(x2)
+    800005c0:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffdd
+    800005c4:	0090011b          	addiw	x2,x0,9
+    800005c8:	0172                	c.slli	x2,0x1c
+    800005ca:	fdd10113          	addi	x2,x2,-35
+li x3, 0xffffffffffffffff
+    800005ce:	51fd                	c.li	x3,-1
+sb x3, 0(x2)
+    800005d0:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffde
+    800005d4:	0090011b          	addiw	x2,x0,9
+    800005d8:	0172                	c.slli	x2,0x1c
+    800005da:	fde10113          	addi	x2,x2,-34
+li x3, 0xffffffffffffffcc
+    800005de:	fcc00193          	addi	x3,x0,-52
+sb x3, 0(x2)
+    800005e2:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffdf
+    800005e6:	0090011b          	addiw	x2,x0,9
+    800005ea:	0172                	c.slli	x2,0x1c
+    800005ec:	fdf10113          	addi	x2,x2,-33
+li x3, 0x6
+    800005f0:	4199                	c.li	x3,6
+sb x3, 0(x2)
+    800005f2:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe0
+    800005f6:	0090011b          	addiw	x2,x0,9
+    800005fa:	0172                	c.slli	x2,0x1c
+    800005fc:	1101                	c.addi	x2,-32
+li x3, 0x11
+    800005fe:	41c5                	c.li	x3,17
+sb x3, 0(x2)
+    80000600:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe1
+    80000604:	0090011b          	addiw	x2,x0,9
+    80000608:	0172                	c.slli	x2,0x1c
+    8000060a:	1105                	c.addi	x2,-31
+li x3, 0xfffffffffffffff2
+    8000060c:	51c9                	c.li	x3,-14
+sb x3, 0(x2)
+    8000060e:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe2
+    80000612:	0090011b          	addiw	x2,x0,9
+    80000616:	0172                	c.slli	x2,0x1c
+    80000618:	1109                	c.addi	x2,-30
+li x3, 0xffffffffffffffba
+    8000061a:	fba00193          	addi	x3,x0,-70
+sb x3, 0(x2)
+    8000061e:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe3
+    80000622:	0090011b          	addiw	x2,x0,9
+    80000626:	0172                	c.slli	x2,0x1c
+    80000628:	110d                	c.addi	x2,-29
+li x3, 0x40
+    8000062a:	04000193          	addi	x3,x0,64
+sb x3, 0(x2)
+    8000062e:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe4
+    80000632:	0090011b          	addiw	x2,x0,9
+    80000636:	0172                	c.slli	x2,0x1c
+    80000638:	1111                	c.addi	x2,-28
+li x3, 0xffffffffffffffb1
+    8000063a:	fb100193          	addi	x3,x0,-79
+sb x3, 0(x2)
+    8000063e:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe5
+    80000642:	0090011b          	addiw	x2,x0,9
+    80000646:	0172                	c.slli	x2,0x1c
+    80000648:	1115                	c.addi	x2,-27
+li x3, 0x9
+    8000064a:	41a5                	c.li	x3,9
+sb x3, 0(x2)
+    8000064c:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe6
+    80000650:	0090011b          	addiw	x2,x0,9
+    80000654:	0172                	c.slli	x2,0x1c
+    80000656:	1119                	c.addi	x2,-26
+li x3, 0xffffffffffffff80
+    80000658:	f8000193          	addi	x3,x0,-128
+sb x3, 0(x2)
+    8000065c:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe7
+    80000660:	0090011b          	addiw	x2,x0,9
+    80000664:	0172                	c.slli	x2,0x1c
+    80000666:	111d                	c.addi	x2,-25
+li x3, 0xffffffffffffffc0
+    80000668:	fc000193          	addi	x3,x0,-64
+sb x3, 0(x2)
+    8000066c:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe8
+    80000670:	0090011b          	addiw	x2,x0,9
+    80000674:	0172                	c.slli	x2,0x1c
+    80000676:	1121                	c.addi	x2,-24
+li x3, 0x74
+    80000678:	07400193          	addi	x3,x0,116
+sb x3, 0(x2)
+    8000067c:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffe9
+    80000680:	0090011b          	addiw	x2,x0,9
+    80000684:	0172                	c.slli	x2,0x1c
+    80000686:	1125                	c.addi	x2,-23
+li x3, 0x0
+    80000688:	4181                	c.li	x3,0
+sb x3, 0(x2)
+    8000068a:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffea
+    8000068e:	0090011b          	addiw	x2,x0,9
+    80000692:	0172                	c.slli	x2,0x1c
+    80000694:	1129                	c.addi	x2,-22
+li x3, 0xffffffffffffffc9
+    80000696:	fc900193          	addi	x3,x0,-55
+sb x3, 0(x2)
+    8000069a:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffeb
+    8000069e:	0090011b          	addiw	x2,x0,9
+    800006a2:	0172                	c.slli	x2,0x1c
+    800006a4:	112d                	c.addi	x2,-21
+li x3, 0xffffffffffffffdd
+    800006a6:	fdd00193          	addi	x3,x0,-35
+sb x3, 0(x2)
+    800006aa:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffec
+    800006ae:	0090011b          	addiw	x2,x0,9
+    800006b2:	0172                	c.slli	x2,0x1c
+    800006b4:	1131                	c.addi	x2,-20
+li x3, 0xffffffffffffffad
+    800006b6:	fad00193          	addi	x3,x0,-83
+sb x3, 0(x2)
+    800006ba:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffed
+    800006be:	0090011b          	addiw	x2,x0,9
+    800006c2:	0172                	c.slli	x2,0x1c
+    800006c4:	1135                	c.addi	x2,-19
+li x3, 0x65
+    800006c6:	06500193          	addi	x3,x0,101
+sb x3, 0(x2)
+    800006ca:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffee
+    800006ce:	0090011b          	addiw	x2,x0,9
+    800006d2:	0172                	c.slli	x2,0x1c
+    800006d4:	1139                	c.addi	x2,-18
+li x3, 0xffffffffffffffd6
+    800006d6:	fd600193          	addi	x3,x0,-42
+sb x3, 0(x2)
+    800006da:	00310023          	sb	x3,0(x2)
+li x2, 0x8fffffef
+    800006de:	0090011b          	addiw	x2,x0,9
+    800006e2:	0172                	c.slli	x2,0x1c
+    800006e4:	113d                	c.addi	x2,-17
+li x3, 0x0
+    800006e6:	4181                	c.li	x3,0
+sb x3, 0(x2)
+    800006e8:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff0
+    800006ec:	0090011b          	addiw	x2,x0,9
+    800006f0:	0172                	c.slli	x2,0x1c
+    800006f2:	1141                	c.addi	x2,-16
+li x3, 0x45
+    800006f4:	04500193          	addi	x3,x0,69
+sb x3, 0(x2)
+    800006f8:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff1
+    800006fc:	0090011b          	addiw	x2,x0,9
+    80000700:	0172                	c.slli	x2,0x1c
+    80000702:	1145                	c.addi	x2,-15
+li x3, 0x38
+    80000704:	03800193          	addi	x3,x0,56
+sb x3, 0(x2)
+    80000708:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff2
+    8000070c:	0090011b          	addiw	x2,x0,9
+    80000710:	0172                	c.slli	x2,0x1c
+    80000712:	1149                	c.addi	x2,-14
+li x3, 0x2a
+    80000714:	02a00193          	addi	x3,x0,42
+sb x3, 0(x2)
+    80000718:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff3
+    8000071c:	0090011b          	addiw	x2,x0,9
+    80000720:	0172                	c.slli	x2,0x1c
+    80000722:	114d                	c.addi	x2,-13
+li x3, 0x5e
+    80000724:	05e00193          	addi	x3,x0,94
+sb x3, 0(x2)
+    80000728:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff4
+    8000072c:	0090011b          	addiw	x2,x0,9
+    80000730:	0172                	c.slli	x2,0x1c
+    80000732:	1151                	c.addi	x2,-12
+li x3, 0xffffffffffffffa8
+    80000734:	fa800193          	addi	x3,x0,-88
+sb x3, 0(x2)
+    80000738:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff5
+    8000073c:	0090011b          	addiw	x2,x0,9
+    80000740:	0172                	c.slli	x2,0x1c
+    80000742:	1155                	c.addi	x2,-11
+li x3, 0xffffffffffffffae
+    80000744:	fae00193          	addi	x3,x0,-82
+sb x3, 0(x2)
+    80000748:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff6
+    8000074c:	0090011b          	addiw	x2,x0,9
+    80000750:	0172                	c.slli	x2,0x1c
+    80000752:	1159                	c.addi	x2,-10
+li x3, 0xc
+    80000754:	41b1                	c.li	x3,12
+sb x3, 0(x2)
+    80000756:	00310023          	sb	x3,0(x2)
+li x2, 0x8ffffff7
+    8000075a:	0090011b          	addiw	x2,x0,9
+    8000075e:	0172                	c.slli	x2,0x1c
+    80000760:	115d                	c.addi	x2,-9
+li x3, 0x5e
+    80000762:	05e00193          	addi	x3,x0,94
+sb x3, 0(x2)
+    80000766:	00310023          	sb	x3,0(x2)
+li x2, 0xffffffff7fc00000
+    8000076a:	dff0011b          	addiw	x2,x0,-513
+    8000076e:	015a                	c.slli	x2,0x16
+fmv.d.x f16, x2
+    80000770:	f2010853          	fmv.d.x	f16,x2
+li x2, 0x7ff8000000000000
+    80000774:	00001137          	lui	x2,0x1
+    80000778:	317d                	c.addiw	x2,-1 # fff <_start-0x7ffff001>
+    8000077a:	114e                	c.slli	x2,0x33
+fmv.d.x f17, x2
+    8000077c:	f20108d3          	fmv.d.x	f17,x2
+li x2, 0xffffffffffff7e00
+    80000780:	ffff8137          	lui	x2,0xffff8
+    80000784:	e001011b          	addiw	x2,x2,-512 # ffffffffffff7e00 <fromhost+0xffffffff7fff6df8>
+fmv.d.x f18, x2
+    80000788:	f2010953          	fmv.d.x	f18,x2
+li x2, 0xffffffffffff4600
+    8000078c:	ffff4137          	lui	x2,0xffff4
+    80000790:	6001011b          	addiw	x2,x2,1536 # ffffffffffff4600 <fromhost+0xffffffff7fff35f8>
+fmv.d.x f19, x2
+    80000794:	f20109d3          	fmv.d.x	f19,x2
+li x2, 0xffffffffffff0000
+    80000798:	ffff0137          	lui	x2,0xffff0
+fmv.d.x f20, x2
+    8000079c:	f2010a53          	fmv.d.x	f20,x2
+li x2, 0xffffffffffc00000
+    800007a0:	ffc00137          	lui	x2,0xffc00
+fmv.d.x f21, x2
+    800007a4:	f2010ad3          	fmv.d.x	f21,x2
+li x2, 0xffffffff00000000
+    800007a8:	fff0011b          	addiw	x2,x0,-1
+    800007ac:	1102                	c.slli	x2,0x20
+fmv.d.x f22, x2
+    800007ae:	f2010b53          	fmv.d.x	f22,x2
+li x2, 0xffffffff50800000
+    800007b2:	ea10011b          	addiw	x2,x0,-351
+    800007b6:	015e                	c.slli	x2,0x17
+fmv.d.x f23, x2
+    800007b8:	f2010bd3          	fmv.d.x	f23,x2
+li x2, 0xffffffff40c00000
+    800007bc:	d030011b          	addiw	x2,x0,-765
+    800007c0:	015a                	c.slli	x2,0x16
+fmv.d.x f24, x2
+    800007c2:	f2010c53          	fmv.d.x	f24,x2
+li x2, 0x7fffffffffff7e00
+    800007c6:	0010011b          	addiw	x2,x0,1
+    800007ca:	1142                	c.slli	x2,0x30
+    800007cc:	117d                	c.addi	x2,-1 # ffffffffffbfffff <fromhost+0xffffffff7fbfeff7>
+    800007ce:	013e                	c.slli	x2,0xf
+    800007d0:	7101                	c.addi16sp	x2,-512
+fmv.d.x f25, x2
+    800007d2:	f2010cd3          	fmv.d.x	f25,x2
+li x2, 0x8fffffe3
+    800007d6:	0090011b          	addiw	x2,x0,9
+    800007da:	0172                	c.slli	x2,0x1c
+    800007dc:	110d                	c.addi	x2,-29
+li x3, 0x8fffffc8
+    800007de:	0090019b          	addiw	x3,x0,9
+    800007e2:	01f2                	c.slli	x3,0x1c
+    800007e4:	fc818193          	addi	x3,x3,-56
+li x4, 0x8fffffcd
+    800007e8:	0090021b          	addiw	x4,x0,9
+    800007ec:	0272                	c.slli	x4,0x1c
+    800007ee:	fcd20213          	addi	x4,x4,-51 # ffffffffffffffcd <fromhost+0xffffffff7fffefc5>
+li x16, 0xffffff80
+    800007f2:	0010081b          	addiw	x16,x0,1
+    800007f6:	1802                	c.slli	x16,0x20
+    800007f8:	f8080813          	addi	x16,x16,-128
+li x17, 0x0
+    800007fc:	4881                	c.li	x17,0
+li x18, 0x0
+    800007fe:	4901                	c.li	x18,0
+li x19, 0x0
+    80000800:	4981                	c.li	x19,0
+li x20, 0x0
+    80000802:	4a01                	c.li	x20,0
+li x21, 0x1fffffe00
+    80000804:	00100a9b          	addiw	x21,x0,1
+    80000808:	1a86                	c.slli	x21,0x21
+    8000080a:	e00a8a93          	addi	x21,x21,-512
+li x22, 0x400
+    8000080e:	40000b13          	addi	x22,x0,1024
+li x23, 0x1fffffe01
+    80000812:	00100b9b          	addiw	x23,x0,1
+    80000816:	1b86                	c.slli	x23,0x21
+    80000818:	e01b8b93          	addi	x23,x23,-511
+li x24, 0x0
+    8000081c:	4c01                	c.li	x24,0
+li x25, 0x0
+    8000081e:	4c81                	c.li	x25,0
+sw x17, 0(x3)
+    80000820:	0111a023          	sw	x17,0(x3)
+amomaxu.w.rl x16, x23, (x3)
+    80000824:	e371a82f          	amomaxu.w.rl	x16,x23,(x3)
+lw x17, 0(x3)
+    80000828:	0001a883          	lw	x17,0(x3)
+
+000000008000082c <exit>:
+
+exit:
+    li      t0, 1                # report success
+    8000082c:	4285                	c.li	x5,1
+    la      t1, tohost
+    8000082e:	00000317          	auipc	x6,0x0
+    80000832:	7d230313          	addi	x6,x6,2002 # 80001000 <tohost>
+    sd      t0, 0(t1)
+    80000836:	00533023          	sd	x5,0(x6)
+1:
+    j       1b
+    8000083a:	a001                	c.j	8000083a <exit+0xe>
+
+000000008000083c <trap_handler>:
+
+    .align  2
+trap_handler:
+    csrr    t0, mepc             # faulting PC
+    8000083c:	341022f3          	csrrs	x5,mepc,x0
+    csrr    t1, mcause           # trap cause
+    80000840:	34202373          	csrrs	x6,mcause,x0
+    csrr    t4, mtval
+    80000844:	34302ef3          	csrrs	x29,mtval,x0
+
+    slli    t5, t1, 1            # strip interrupt bit
+    80000848:	00131f13          	slli	x30,x6,0x1
+    srli    t1, t5, 1
+    8000084c:	001f5313          	srli	x6,x30,0x1
+
+    li      t2, 2                # default length assumes compressed
+    80000850:	4389                	c.li	x7,2
+    li      t3, 2                # illegal instruction -> mtval holds encoding
+    80000852:	4e09                	c.li	x28,2
+    beq     t1, t3, use_mtval
+    80000854:	01c30b63          	beq	x6,x28,8000086a <use_mtval>
+    li      t3, 1                # instruction access fault
+    80000858:	4e05                	c.li	x28,1
+    beq     t1, t3, update_mepc
+    8000085a:	03c30163          	beq	x6,x28,8000087c <update_mepc>
+    li      t3, 12               # instruction page fault
+    8000085e:	4e31                	c.li	x28,12
+    beq     t1, t3, update_mepc
+    80000860:	01c30e63          	beq	x6,x28,8000087c <update_mepc>
+
+    lhu     t4, 0(t0)
+    80000864:	0002de83          	lhu	x29,0(x5)
+    j       decode_length
+    80000868:	a011                	c.j	8000086c <decode_length>
+
+000000008000086a <use_mtval>:
+
+use_mtval:
+    j       decode_length
+    8000086a:	a009                	c.j	8000086c <decode_length>
+
+000000008000086c <decode_length>:
+
+decode_length:
+    andi    t4, t4, 3
+    8000086c:	003efe93          	andi	x29,x29,3
+    li      t3, 3
+    80000870:	4e0d                	c.li	x28,3
+    bne     t4, t3, compressed_len
+    80000872:	01ce9463          	bne	x29,x28,8000087a <compressed_len>
+    li      t2, 4                # standard 32-bit instruction
+    80000876:	4391                	c.li	x7,4
+    j       update_mepc
+    80000878:	a011                	c.j	8000087c <update_mepc>
+
+000000008000087a <compressed_len>:
+
+compressed_len:
+    li      t2, 2                # compressed instruction
+    8000087a:	4389                	c.li	x7,2
+
+000000008000087c <update_mepc>:
+
+update_mepc:
+    add     t0, t0, t2           # skip offending instruction
+    8000087c:	929e                	c.add	x5,x7
+    csrw    mepc, t0
+    8000087e:	34129073          	csrrw	x0,mepc,x5
+    csrw    mcause, x0
+    80000882:	34201073          	csrrw	x0,mcause,x0
+    csrw    mtval, x0
+    80000886:	34301073          	csrrw	x0,mtval,x0
+    mret
+    8000088a:	30200073          	mret

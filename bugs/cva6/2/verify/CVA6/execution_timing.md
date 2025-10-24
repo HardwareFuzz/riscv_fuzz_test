@@ -2,4 +2,4 @@
 
 | Implementation | Duration (s) |
 | --- | --- |
-| CVA6 | 0.383 |
+| CVA6 | 0.573 |

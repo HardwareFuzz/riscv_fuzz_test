@@ -1,7 +1,7 @@
-# 0 "/mnt/disk1/shared/git/riscv_fuzz_test_repo/riscv_fuzz_test/bugs/cva6/2/verify/CVA6/program.S"
+# 0 "/home/canxin/Git/riscv_fuzz_test/bugs/cva6/2/verify/CVA6/program.S"
 # 0 "<built-in>"
 # 0 "<command-line>"
-# 1 "/mnt/disk1/shared/git/riscv_fuzz_test_repo/riscv_fuzz_test/bugs/cva6/2/verify/CVA6/program.S"
+# 1 "/home/canxin/Git/riscv_fuzz_test/bugs/cva6/2/verify/CVA6/program.S"
     .section .text
     .globl _start
 
