@@ -758,13 +758,14 @@ fn parse_rvfi<R: std::io::BufRead>(reader: R) -> Result<RvfiTrace, CVA6Error> {
     // Register write (no load): "3 0x<PC> (0x<instr>) x<reg> 0x<value>" or "f<reg>"
     // Load instruction: "3 0x<PC> (0x<instr>) x<reg> 0x<value> mem 0x<addr> 0x<rmask>"
     // Store instruction: "3 0x<PC> (0x<instr>) mem 0x<addr> 0x<value> 0x<wmask> [lane]0x<byte>@0x<addr> ..."
+    // Atomic/complex instruction: "3 0x<PC> (0x<instr>) x<reg> 0x<value> mem 0x<addr> 0x<mem_val> 0x<wmask> [lane]0x<byte>@0x<addr> ..."
     // Exception: "<KIND> exception @ 0x<PC> (0x<instr>)"
 
-    // Register write with optional load address and MANDATORY rmask
-    const REG_PATTERN: &str = r"^\s*3\s+0x(?P<pc>[0-9a-fA-F]+)\s+\(0x(?P<instr>[0-9a-fA-F]+)\)\s+(?P<reg_type>[xf])\s*(?P<reg>\d+)\s+0x(?P<val>[0-9a-fA-F]+)(?:\s+mem\s+0x(?P<addr>[0-9a-fA-F]+)\s+0x(?P<rmask>[0-9a-fA-F]+))?";
+    // Register write with optional load address and MANDATORY rmask, OR optional store with wmask and segments
+    const REG_PATTERN: &str = r"^\s*3\s+0x(?P<pc>[0-9a-fA-F]+)\s+\(0x(?P<instr>[0-9a-fA-F]+)\)\s+(?P<reg_type>[xf])\s*(?P<reg>\d+)\s+0x(?P<val>[0-9a-fA-F]+)(?:\s+mem\s+0x(?P<addr>[0-9a-fA-F]+)\s+0x(?P<mem_val>[0-9a-fA-F]+)(?:\s+0x(?P<wmask>[0-9a-fA-F]+)(?P<segments>(?:\s+\[\s*\d+\]0x[0-9a-fA-F]+@0x[0-9a-fA-F]+)*))?)?";
     static REG_RE: Lazy<Result<Regex, regex::Error>> = Lazy::new(|| Regex::new(REG_PATTERN));
 
-    // Store instruction with MANDATORY wmask
+    // Store instruction with MANDATORY wmask (no register write at the beginning)
     const MEM_PATTERN: &str = r"^\s*3\s+0x(?P<pc>[0-9a-fA-F]+)\s+\(0x(?P<instr>[0-9a-fA-F]+)\)\s+mem\s+0x(?P<addr>[0-9a-fA-F]+)\s+0x(?P<val>[0-9a-fA-F]+)\s+0x(?P<wmask>[0-9a-fA-F]+)(?P<segments>(?:\s+\[\s*\d+\]0x[0-9a-fA-F]+@0x[0-9a-fA-F]+)*)\s*$";
     static MEM_RE: Lazy<Result<Regex, regex::Error>> = Lazy::new(|| Regex::new(MEM_PATTERN));
     const MEM_SEGMENT_PATTERN: &str =
@@ -923,11 +924,163 @@ fn parse_rvfi<R: std::io::BufRead>(reader: R) -> Result<RvfiTrace, CVA6Error> {
                     );
             }
 
-            // Check if this is a load instruction (has "mem 0x<addr>" at the end)
-            // Note: For load instructions, the memory address is the load source, not a store
-            // We don't record this as a memory write since it's a read, not a write
-            // The user's spec says: "Load指令会在同一行记录寄存器写入和内存地址"
-            // But we only track memory writes (stores), not reads (loads)
+            // Check if this line also contains a memory write (atomic/complex instruction)
+            // Pattern: x<reg> 0x<val> mem 0x<addr> 0x<mem_val> 0x<wmask> [segments]
+            if let Some(wmask_str) = cap.name("wmask") {
+                // This is an atomic or complex instruction with both register and memory write
+                let addr_str = cap
+                    .name("addr")
+                    .ok_or_else(|| {
+                        CVA6Error::from(LogParseError::MissingCaptureGroup {
+                            group: "addr".to_string(),
+                            line: trimmed.to_string(),
+                        })
+                    })?
+                    .as_str();
+                let addr = u64::from_str_radix(addr_str, 16).map_err(|e| {
+                    CVA6Error::from(ParseError::HexParseError {
+                        value: addr_str.to_string(),
+                        source: e,
+                    })
+                })?;
+
+                let mem_val_str = cap
+                    .name("mem_val")
+                    .ok_or_else(|| {
+                        CVA6Error::from(LogParseError::MissingCaptureGroup {
+                            group: "mem_val".to_string(),
+                            line: trimmed.to_string(),
+                        })
+                    })?
+                    .as_str();
+                let mem_value = u64::from_str_radix(mem_val_str, 16).map_err(|e| {
+                    CVA6Error::from(ParseError::HexParseError {
+                        value: mem_val_str.to_string(),
+                        source: e,
+                    })
+                })?;
+
+                let wmask = u64::from_str_radix(wmask_str.as_str(), 16).map_err(|e| {
+                    CVA6Error::from(ParseError::HexParseError {
+                        value: wmask_str.as_str().to_string(),
+                        source: e,
+                    })
+                })?;
+
+                // Parse optional lane/value annotations
+                let segments_str = cap.name("segments").map(|m| m.as_str()).unwrap_or("");
+                let mut byte_writes: Vec<MemoryWriteByte> = Vec::new();
+                let mut remaining = segments_str.trim();
+                while !remaining.is_empty() {
+                    let captures = mem_segment_re.captures(remaining).ok_or_else(|| {
+                        CVA6Error::from(LogParseError::InvalidLineFormat {
+                            line: trimmed.to_string(),
+                        })
+                    })?;
+                    let matched = captures.get(0).ok_or_else(|| {
+                        CVA6Error::from(LogParseError::InvalidLineFormat {
+                            line: trimmed.to_string(),
+                        })
+                    })?;
+                    if matched.start() != 0 {
+                        let prefix = &remaining[..matched.start()];
+                        if !prefix.trim().is_empty() {
+                            return Err(CVA6Error::from(LogParseError::InvalidLineFormat {
+                                line: trimmed.to_string(),
+                            }));
+                        }
+                    }
+
+                    let lane_str = captures
+                        .name("lane")
+                        .ok_or_else(|| {
+                            CVA6Error::from(LogParseError::MissingCaptureGroup {
+                                group: "lane".to_string(),
+                                line: trimmed.to_string(),
+                            })
+                        })?
+                        .as_str();
+                    let lane = lane_str.parse::<u8>().map_err(|e| {
+                        CVA6Error::from(ParseError::IntParseError {
+                            value: lane_str.to_string(),
+                            source: e,
+                        })
+                    })?;
+
+                    let byte_str = captures
+                        .name("val")
+                        .ok_or_else(|| {
+                            CVA6Error::from(LogParseError::MissingCaptureGroup {
+                                group: "val".to_string(),
+                                line: trimmed.to_string(),
+                            })
+                        })?
+                        .as_str();
+                    let byte_value = u8::from_str_radix(byte_str, 16).map_err(|e| {
+                        CVA6Error::from(ParseError::HexParseError {
+                            value: format!("0x{}", byte_str),
+                            source: e,
+                        })
+                    })?;
+
+                    let byte_addr_str = captures
+                        .name("byte_addr")
+                        .ok_or_else(|| {
+                            CVA6Error::from(LogParseError::MissingCaptureGroup {
+                                group: "byte_addr".to_string(),
+                                line: trimmed.to_string(),
+                            })
+                        })?
+                        .as_str();
+                    let byte_addr = u64::from_str_radix(byte_addr_str, 16).map_err(|e| {
+                        CVA6Error::from(ParseError::HexParseError {
+                            value: byte_addr_str.to_string(),
+                            source: e,
+                        })
+                    })?;
+
+                    byte_writes.push(MemoryWriteByte {
+                        lane,
+                        address: byte_addr,
+                        value: byte_value,
+                    });
+
+                    remaining = remaining[matched.end()..].trim_start();
+                }
+
+                byte_writes.sort_by_key(|entry| entry.lane);
+
+                let mask_width = mask_to_width(wmask);
+                let width = if !byte_writes.is_empty() {
+                    debug_assert_eq!(
+                        byte_writes.len(),
+                        mask_width,
+                        "mask and byte write count differ for PC 0x{pc:x}"
+                    );
+                    byte_writes.len()
+                } else {
+                    mask_width
+                };
+
+                temp_mem_writes
+                    .entry(pc)
+                    .or_insert_with(HashMap::new)
+                    .insert(
+                        addr,
+                        MemoryWrite {
+                            pc,
+                            address: addr,
+                            value: mem_value,
+                            width,
+                            mask: wmask,
+                            instruction: Some(instr),
+                            byte_writes,
+                        },
+                    );
+            }
+
+            // If there's a "mem" field but no wmask, it's a load instruction
+            // We don't record loads as memory writes
             continue;
         }
 
