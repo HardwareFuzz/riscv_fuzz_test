@@ -1,3 +1,4 @@
+我提交了issue: https://github.com/chipsalliance/rocket-chip/issues/3768
 # Bug Report: DCache AMO store_data Returns Wrong Value
 
 **Summary:**
