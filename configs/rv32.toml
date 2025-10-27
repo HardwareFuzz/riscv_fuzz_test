@@ -1,6 +1,6 @@
 [testcase_config]
 isa_base = "Rv32"
-extension_insts_count = 50 
+extension_insts_count = 500
 mem_size = 32
 temp_register_range = [2, 4]
 

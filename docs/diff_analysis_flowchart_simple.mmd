@@ -11,26 +11,48 @@ flowchart TD
     verifyInit --> initOk{"初始化一致？"}
     initOk -- 否 --> initErr["错误：初始化不一致"]
     initOk -- 是 --> summary0["写 iteration summary 报告"]
-    summary0 --> exceptionLoop["循环：detect_unique_exceptions
-若发现差异 → 裁剪对应测试并重新执行 run_iteration"]
-    exceptionLoop --> exceptionExit{"异常差异仍存在？"}
-    exceptionExit -- 是 --> limitCheckExc{"超出迭代上限？"}
-    limitCheckExc -- 是 --> limitErr["错误：达到迭代上限"]
-    limitCheckExc -- 否 --> exceptionLoop
-    exceptionExit -- 否 --> writeLoop["循环：detect_unique_writes
-分类差异 → 单指令或历史依赖"]
-    writeLoop --> writeCase{"差异存在？"}
-    writeCase -- 否 --> finalSummary["write_final_summary 生成最终报告"]
-    writeCase -- 是 --> causeCheck{"历史依赖？"}
-    causeCheck -- 否 --> trimSingle["移除单条指令
-重新 run_iteration"]
-    causeCheck -- 是 --> histMin["执行写入重放与历史最小化
-可能生成更多报告"]
-    trimSingle --> rerunWrite["重新执行 run_iteration"]
-    histMin --> rerunWrite
-    rerunWrite --> rerunFail{"执行失败？"}
-    rerunFail -- 是 --> execErr
-    rerunFail -- 否 --> writeLoop
+    summary0 --> mainLoop["进入主差异分析循环"]
+    
+    mainLoop --> detectExc["detect_unique_exceptions
+检测异常差异"]
+    detectExc --> hasExc{"存在异常差异？"}
+    
+    hasExc -- 是 --> removeExc["裁剪异常差异指令
+exception_round += 1"]
+    removeExc --> rerunExc["重新 run_iteration"]
+    rerunExc --> rerunExcFail{"执行失败？"}
+    rerunExcFail -- 是 --> execErr
+    rerunExcFail -- 否 --> checkEmptyExc{"测试指令为空？"}
+    checkEmptyExc -- 是 --> finalSummary["write_final_summary 生成最终报告"]
+    checkEmptyExc -- 否 --> checkLimitExc{"超出迭代上限？"}
+    checkLimitExc -- 是 --> limitErr["错误：达到迭代上限"]
+    checkLimitExc -- 否 --> mainLoop
+    
+    hasExc -- 否 --> detectWrite["detect_unique_writes
+检测写入差异"]
+    detectWrite --> hasWrite{"存在写入差异？"}
+    
+    hasWrite -- 否 --> finalSummary
+    hasWrite -- 是 --> classifyWrite["分类差异原因：
+classify_write_difference"]
+    classifyWrite --> causeCheck{"历史依赖？"}
+    
+    causeCheck -- 否 --> removeSingle["移除单条指令
+write_round += 1"]
+    causeCheck -- 是 --> removeHistory["移除历史依赖片段
+write_round += 1
+可选：执行历史最小化"]
+    
+    removeSingle --> rerunWrite["重新 run_iteration"]
+    removeHistory --> rerunWrite
+    rerunWrite --> rerunWriteFail{"执行失败？"}
+    rerunWriteFail -- 是 --> execErr
+    rerunWriteFail -- 否 --> checkEmptyWrite{"测试指令为空？"}
+    checkEmptyWrite -- 是 --> finalSummary
+    checkEmptyWrite -- 否 --> checkLimitWrite{"超出迭代上限？"}
+    checkLimitWrite -- 是 --> limitErr
+    checkLimitWrite -- 否 --> mainLoop
+    
     finalSummary --> finish["返回 DiffAnalysisResult"]
 
     setup@{ shape: rect}
@@ -41,11 +63,15 @@ flowchart TD
     verifyInit@{ shape: rect}
     initErr@{ shape: dbl-circ}
     summary0@{ shape: rect}
-    exceptionLoop@{ shape: rect}
-    limitErr@{ shape: dbl-circ}
-    writeLoop@{ shape: rect}
-    finalSummary@{ shape: rect}
-    trimSingle@{ shape: rect}
-    histMin@{ shape: rect}
+    mainLoop@{ shape: rect}
+    detectExc@{ shape: rect}
+    detectWrite@{ shape: rect}
+    removeExc@{ shape: rect}
+    rerunExc@{ shape: rect}
+    removeSingle@{ shape: rect}
+    removeHistory@{ shape: rect}
+    classifyWrite@{ shape: rect}
     rerunWrite@{ shape: rect}
+    limitErr@{ shape: dbl-circ}
+    finalSummary@{ shape: rect}
     finish@{ shape: dbl-circ}

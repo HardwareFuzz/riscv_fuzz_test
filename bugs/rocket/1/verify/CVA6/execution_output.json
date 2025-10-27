@@ -1,0 +1,272 @@
+{
+  "exceptions": [],
+  "register_changes": [
+    [
+      {
+        "name": "x19",
+        "value": 0
+      }
+    ],
+    [
+      {
+        "name": "x20",
+        "value": 20
+      }
+    ],
+    [
+      {
+        "name": "x2",
+        "value": 2415919076
+      }
+    ],
+    [
+      {
+        "name": "x3",
+        "value": 109
+      }
+    ],
+    [],
+    [
+      {
+        "name": "x20",
+        "value": 109
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 109
+      }
+    ],
+    [
+      {
+        "name": "x19",
+        "value": 1109
+      }
+    ]
+  ],
+  "memory_changes": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "addr": 2415919076,
+        "value": 109
+      },
+      {
+        "addr": 2415919077,
+        "value": 0
+      },
+      {
+        "addr": 2415919078,
+        "value": 0
+      },
+      {
+        "addr": 2415919079,
+        "value": 0
+      }
+    ],
+    [
+      {
+        "addr": 2415919076,
+        "value": 20
+      },
+      {
+        "addr": 2415919077,
+        "value": 0
+      },
+      {
+        "addr": 2415919078,
+        "value": 0
+      },
+      {
+        "addr": 2415919079,
+        "value": 0
+      }
+    ],
+    [],
+    []
+  ],
+  "contexts": [
+    {
+      "registers_before": {},
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0,
+        "x20": 20
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0,
+        "x2": 2415919076,
+        "x20": 20
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": []
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x3": 109,
+        "x19": 0,
+        "x20": 20,
+        "x2": 2415919076
+      },
+      "memory_before": {},
+      "register_context": {
+        "entries": [
+          {
+            "name": "x3",
+            "value": 109
+          },
+          {
+            "name": "x2",
+            "value": 2415919076
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x2": 2415919076,
+        "x3": 109,
+        "x20": 20,
+        "x19": 0
+      },
+      "memory_before": {
+        "2415919076": 109,
+        "2415919077": 0,
+        "2415919078": 0,
+        "2415919079": 0
+      },
+      "register_context": {
+        "entries": [
+          {
+            "name": "x20",
+            "value": 20
+          },
+          {
+            "name": "x2",
+            "value": 2415919076
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x19": 0,
+        "x2": 2415919076,
+        "x20": 109,
+        "x3": 109
+      },
+      "memory_before": {
+        "2415919076": 20,
+        "2415919077": 0,
+        "2415919078": 0,
+        "2415919079": 0
+      },
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 0
+          },
+          {
+            "name": "x2",
+            "value": 2415919076
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    },
+    {
+      "registers_before": {
+        "x20": 109,
+        "x3": 109,
+        "x2": 2415919076,
+        "x19": 109
+      },
+      "memory_before": {
+        "2415919076": 20,
+        "2415919077": 0,
+        "2415919078": 0,
+        "2415919079": 0
+      },
+      "register_context": {
+        "entries": [
+          {
+            "name": "x19",
+            "value": 109
+          }
+        ]
+      },
+      "memory_context": {
+        "base_register": "",
+        "base_offset": 0,
+        "entries": []
+      }
+    }
+  ],
+  "mem_range": [
+    2147491840,
+    2415919103
+  ],
+  "riscv_impl": "CVA6",
+  "isa_base": "Rv64"
+}

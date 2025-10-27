@@ -1,3 +1,6 @@
+# 输出json和md, 默认不输出
+emit_execution_output_json = true
+emit_execution_report_md = true
 [testcase_config]
 isa_base = "Rv64"
 extension_insts_count = 200
@@ -23,6 +26,3 @@ Rocket = 20
 PicoRV32 = 10
 CVA6 = 10
 
-# 输出json和md, 默认不输出
-# emit_execution_output_json = true
-# emit_execution_report_md = true
