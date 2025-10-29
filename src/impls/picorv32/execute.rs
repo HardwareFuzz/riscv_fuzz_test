@@ -392,86 +392,89 @@ fn parse_picorv32_log<R: BufRead>(reader: R) -> Result<PicoRV32Trace, PicoRV32Er
 
     for line in reader.lines() {
         let line = line?;
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
 
-        // Parse REG_WRITE
-        if let Some(cap) = reg_write_re.captures(trimmed) {
-            let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
-            let reg = parse_usize(capture_group(&cap, "reg", trimmed)?)?;
-            let value = parse_hex_u64(capture_group(&cap, "val", trimmed)?)?;
-            let register_name = format!("x{reg}");
+        for segment in line.split('\r') {
+            let trimmed = segment.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
 
-            // Store in HashMap - last write wins for same PC + register
-            register_writes
-                .entry(pc)
-                .or_insert_with(HashMap::new)
-                .insert(
-                    register_name.clone(),
-                    RegisterWrite {
-                        index: reg as u8,
+            // Parse REG_WRITE
+            if let Some(cap) = reg_write_re.captures(trimmed) {
+                let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
+                let reg = parse_usize(capture_group(&cap, "reg", trimmed)?)?;
+                let value = parse_hex_u64(capture_group(&cap, "val", trimmed)?)?;
+                let register_name = format!("x{reg}");
+
+                // Store in HashMap - last write wins for same PC + register
+                register_writes
+                    .entry(pc)
+                    .or_insert_with(HashMap::new)
+                    .insert(
+                        register_name.clone(),
+                        RegisterWrite {
+                            index: reg as u8,
+                            pc,
+                            register: register_name,
+                            value,
+                        },
+                    );
+                continue;
+            }
+
+            // Parse MEM_WRITE
+            if let Some(cap) = mem_write_re.captures(trimmed) {
+                let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
+                let addr = parse_hex_u64(capture_group(&cap, "addr", trimmed)?)?;
+                let data = parse_hex_u64(capture_group(&cap, "data", trimmed)?)?;
+                let size = parse_u8(capture_group(&cap, "size", trimmed)?)?;
+
+                // Store in HashMap - last write wins for same PC + address
+                memory_writes.entry(pc).or_insert_with(HashMap::new).insert(
+                    addr,
+                    MemoryWrite {
                         pc,
-                        register: register_name,
-                        value,
+                        address: addr,
+                        value: data,
+                        size,
                     },
                 );
-            continue;
-        }
+                continue;
+            }
 
-        // Parse MEM_WRITE
-        if let Some(cap) = mem_write_re.captures(trimmed) {
-            let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
-            let addr = parse_hex_u64(capture_group(&cap, "addr", trimmed)?)?;
-            let data = parse_hex_u64(capture_group(&cap, "data", trimmed)?)?;
-            let size = parse_u8(capture_group(&cap, "size", trimmed)?)?;
+            // Parse EXCEPTION with ADDR
+            if let Some(cap) = exc_addr_re.captures(trimmed) {
+                let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
+                let cause = capture_group(&cap, "cause", trimmed)?.to_string();
+                let _ = parse_hex_u64(capture_group(&cap, "addr", trimmed)?)?;
 
-            // Store in HashMap - last write wins for same PC + address
-            memory_writes.entry(pc).or_insert_with(HashMap::new).insert(
-                addr,
-                MemoryWrite {
+                // Store in HashMap - last exception wins for same PC
+                exceptions.insert(pc, ExceptionEvent { cause, pc });
+                continue;
+            }
+
+            // Parse EXCEPTION without ADDR
+            if let Some(cap) = exc_re.captures(trimmed) {
+                let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
+                let cause = capture_group(&cap, "cause", trimmed)?.to_string();
+
+                exceptions.insert(pc, ExceptionEvent { cause, pc });
+                continue;
+            }
+
+            // Parse TRAP
+            if let Some(cap) = trap_re.captures(trimmed) {
+                let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
+
+                exceptions.insert(
                     pc,
-                    address: addr,
-                    value: data,
-                    size,
-                },
-            );
-            continue;
-        }
-
-        // Parse EXCEPTION with ADDR
-        if let Some(cap) = exc_addr_re.captures(trimmed) {
-            let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
-            let cause = capture_group(&cap, "cause", trimmed)?.to_string();
-            let _ = parse_hex_u64(capture_group(&cap, "addr", trimmed)?)?;
-
-            // Store in HashMap - last exception wins for same PC
-            exceptions.insert(pc, ExceptionEvent { cause, pc });
-            continue;
-        }
-
-        // Parse EXCEPTION without ADDR
-        if let Some(cap) = exc_re.captures(trimmed) {
-            let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
-            let cause = capture_group(&cap, "cause", trimmed)?.to_string();
-
-            exceptions.insert(pc, ExceptionEvent { cause, pc });
-            continue;
-        }
-
-        // Parse TRAP
-        if let Some(cap) = trap_re.captures(trimmed) {
-            let pc = parse_hex_u64(capture_group(&cap, "pc", trimmed)?)?;
-
-            exceptions.insert(
-                pc,
-                ExceptionEvent {
-                    cause: "TRAP".to_string(),
-                    pc,
-                },
-            );
-            continue;
+                    ExceptionEvent {
+                        cause: "TRAP".to_string(),
+                        pc,
+                    },
+                );
+                continue;
+            }
         }
     }
 

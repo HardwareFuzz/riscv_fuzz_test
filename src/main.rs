@@ -19,6 +19,7 @@ use riscv_fuzz_test::execution_output::{
 use riscv_fuzz_test::isa_base::ISABase;
 use riscv_fuzz_test::riscv_impls::RiscVImpl;
 use riscv_fuzz_test::riscv_impls_vec::RiscVImplVec;
+use riscv_instruction_types::RegisterConfig;
 use serde_json::to_writer_pretty;
 
 type Result<T> = std::result::Result<T, CliError>;
@@ -209,7 +210,7 @@ fn run_execute_mode(
     let timeout = timeout_secs.map(Duration::from_secs);
 
     let exec_start = Instant::now();
-    let execution_output = riscv_impl
+    let mut execution_output = riscv_impl
         .execute(&impl_run_dir, isa_base, &instructions, timeout)
         .with_context(|| {
             format!(
@@ -220,6 +221,17 @@ fn run_execute_mode(
     let exec_duration = exec_start.elapsed();
 
     let mem_range = riscv_impl.user_mem_range();
+    execution_output
+        .normalize(
+            mem_range,
+            &RegisterConfig {
+                integer_register_range: (0, 31),
+                floating_point_register_range: (0, 31),
+                vector_register_range: (0, 31),
+            },
+            (0, 31),
+        )
+        .with_context(|| "failed to normalize execution output")?;
     let context_output =
         ExecutionContextOutput::from_execution_output(execution_output, mem_range, &instructions)
             .with_context(|| "failed to compute execution context output")?;
