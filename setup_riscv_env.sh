@@ -13,7 +13,7 @@ export RISCV_WRAPPER_CVA6_RV64_BIN="$SCRIPT_DIR/riscv_impls_bins/cva6_rv64"
 export RISCV_WRAPPER_PICORV32_BIN="$SCRIPT_DIR/riscv_impls_bins/picorv32"
 export RISCV_WRAPPER_ROCKET_RV32_BIN="$SCRIPT_DIR/riscv_impls_bins/rocket_rv32"
 export RISCV_WRAPPER_ROCKET_RV64_BIN="$SCRIPT_DIR/riscv_impls_bins/rocket_rv64"
-export RISCV_WRAPPER_SPIKE_BIN="spike"
+export RISCV_WRAPPER_SPIKE_BIN="$SCRIPT_DIR/spike"
 
 # Verify binaries exist (except spike which is expected to be in PATH)
 echo "RISC-V environment variables set:"

@@ -17,7 +17,7 @@ __set_riscv_wrapper RISCV_WRAPPER_CVA6_RV64_BIN "$SCRIPT_DIR/riscv_impls_bins/cv
 __set_riscv_wrapper RISCV_WRAPPER_PICORV32_BIN "$SCRIPT_DIR/riscv_impls_bins/picorv32"
 __set_riscv_wrapper RISCV_WRAPPER_ROCKET_RV32_BIN "$SCRIPT_DIR/riscv_impls_bins/rocket_rv32"
 __set_riscv_wrapper RISCV_WRAPPER_ROCKET_RV64_BIN "$SCRIPT_DIR/riscv_impls_bins/rocket_rv64"
-__set_riscv_wrapper RISCV_WRAPPER_SPIKE_BIN "spike"
+__set_riscv_wrapper RISCV_WRAPPER_SPIKE_BIN "$SCRIPT_DIR/spike"
 
 # Verify binaries exist (except spike which is expected to be in PATH)
 echo "RISC-V environment variables set:"
