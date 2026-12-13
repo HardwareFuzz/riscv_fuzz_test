@@ -1,0 +1,9 @@
+RISCSmith - riscv-fuzz-test
+Copyright (c) 2026 RISCSmith Authors (Xudong Zhang, Yuanliang Chen, Zehong Yu, Zhen Yan, Fuchen Ma, Dalong Shi, Yu Jiang)
+
+This project is licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only).
+See the LICENSE file in the repository root for the full license text.
+
+Repository: https://github.com/HardwareFuzz/riscv_fuzz_test
+Paper: RISCSmith: Finding RISC-V CPU Bugs via Rich Instruction Construction and On-the-fly Differential Analysis (DAC 2026)
+DOI: https://doi.org/10.1145/3770743.3803916
