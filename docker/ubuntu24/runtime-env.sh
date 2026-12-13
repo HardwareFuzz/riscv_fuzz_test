@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+export PATH="/opt/riscv-fuzz/bin:/opt/riscv-fuzz/host-bin:/opt/riscv/bin:${PATH}"
+export LD_LIBRARY_PATH="/opt/riscv-fuzz/host-libs:/opt/riscv/lib:${LD_LIBRARY_PATH:-}"
+export RISCV="${RISCV:-/opt/riscv}"
+export TOOL_EXTENSION="${TOOL_EXTENSION:-/opt/riscv/bin}"
+export RISCV_FUZZ_PLUGIN_DIRS="${RISCV_FUZZ_PLUGIN_DIRS:-/opt/riscv-fuzz/plugins}"
+export RISCV_FUZZ_EXEC_TIMEOUT_SECS="${RISCV_FUZZ_EXEC_TIMEOUT_SECS:-180}"
+export CX_RISCV_CORES_ROOT="${CX_RISCV_CORES_ROOT:-/opt/cx-riscv-cores}"
+export CX_RISCV_CORES_ARTIFACT_DIR="${CX_RISCV_CORES_ARTIFACT_DIR:-/opt/cx-riscv-cores/artifacts}"
+export CX_RISCV_CORES_SPIKE="${CX_RISCV_CORES_SPIKE:-/opt/riscv/bin/spike}"
+export RISCV_FUZZ_FRONTEND="${RISCV_FUZZ_FRONTEND:-react}"
+export RISCV_FUZZ_WEB_BIND="${RISCV_FUZZ_WEB_BIND:-0.0.0.0:8333}"
+export RISCV_FUZZ_WEB_SERVICE_CONFIG="${RISCV_FUZZ_WEB_SERVICE_CONFIG:-/work/web-runs/service.toml}"
+export RISCV_FUZZ_WEB_RUN_ROOT="${RISCV_FUZZ_WEB_RUN_ROOT:-/work/web-runs}"
+export RISCV_FUZZ_WEB_WORKSPACE_ROOT="${RISCV_FUZZ_WEB_WORKSPACE_ROOT:-/opt/riscv-fuzz}"

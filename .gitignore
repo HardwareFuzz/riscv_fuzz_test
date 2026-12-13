@@ -34,3 +34,10 @@ __pycache__/
 /crates/riscv-fuzz-diff/crates/
 
 /.vscode/
+/docker-runs
+/frontend/dist
+/frontend/node_modules
+/frontend/.vite
+/frontend-react/dist
+/frontend-react/node_modules
+/frontend-react/.vite

@@ -1,0 +1,22 @@
+[package]
+name = "riscv-fuzz-web"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+axum = "0.8"
+clap = { version = "4.5.54", features = ["derive"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.148"
+thiserror = "2.0.17"
+tokio.workspace = true
+tower-http = { version = "0.6", features = ["cors", "fs", "trace"] }
+toml = "0.9.8"
+
+riscv-fuzz-config = { path = "../riscv-fuzz-config" }
+riscv-fuzz-diff = { path = "../riscv-fuzz-diff" }
+riscv-fuzz-plugin-api = { path = "../riscv-fuzz-plugin-api" }
+riscv-fuzz-plugin-manager = { path = "../riscv-fuzz-plugin-manager" }
+riscv_fuzz_test = { path = "../riscv-fuzz-cli" }
+riscv-fuzz-testcase-engine = { path = "../riscv-fuzz-testcase-engine" }

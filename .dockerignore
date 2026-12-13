@@ -1,0 +1,9 @@
+*
+!docker/
+!docker/ubuntu24/
+!docker/ubuntu24/Dockerfile
+!docker/ubuntu24/entrypoint.sh
+!docker/ubuntu24/runtime-env.sh
+!dist/
+!dist/docker-binary/
+!dist/docker-binary/**
